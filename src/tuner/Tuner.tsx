@@ -64,7 +64,6 @@ export function Tuner() {
       <header className="site-header">
         <div className="site-width header-content">
           <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/><i/></span>Tremolo</div>
-          <div className="header-reference">A4 <span>440 Hz</span></div>
         </div>
       </header>
 
@@ -172,7 +171,7 @@ export function Tuner() {
           </details>
         </div>
 
-        <footer><span>Tremolo</span><span>Audio stays on this device.</span></footer>
+        <footer><span>Tremolo</span><span>Uses A4 = 440Hz as reference</span></footer>
       </main>
     </>
   );
