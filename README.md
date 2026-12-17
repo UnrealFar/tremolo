@@ -25,7 +25,9 @@ npm run preview
 
 Production URL: [ttremolo.vercel.app](https://ttremolo.vercel.app).
 
-Import the Git repository into Vercel and use its root as the project directory. The included `vercel.json` selects Vite, runs `npm run build:web`, and publishes `dist/`. The hosted build uses separate browser assets. The tuner needs no environment variables to deploy through the Git integration. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+Import the Git repository into Vercel and use its root as the project directory. The included `vercel.json` selects Vite, runs the web build, and publishes `dist/`. The production build also applies pending database migrations before publishing the API. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+Production deploys follow `main` on GitHub. Vercel sends `/api/*` to the Python function and serves the tuner from `dist/`. When Python dependencies change, regenerate the root `requirements.txt` with `uv export --project backend --locked --no-hashes --no-header --no-emit-project --format requirements-txt --output-file requirements.txt` and commit it with `backend/uv.lock`.
 
 The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fresh checkout if you need it. `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are optional values for authenticated CLI or CI workflows. Keep OAuth and JWT secrets in the API environment. The `VITE_` prefix exposes values to the browser bundle. [Vite environment variables](https://vite.dev/guide/env-and-mode)
 
@@ -60,7 +62,14 @@ Register these exact local callback URLs with the [Google OAuth web application]
 - Google `http://127.0.0.1:5173/api/auth/google/callback`
 - Spotify `http://127.0.0.1:5173/api/auth/spotify/callback`
 
-For production, deploy the API with PostgreSQL, apply the migrations, and route `/api/*` on the public tuner origin to the API host using a reverse proxy or an external Vercel rewrite. Set `APP_ORIGIN` on the API to the exact HTTPS origin, and register the corresponding HTTPS callback URLs with both providers. The frontend and API must share the browser-facing origin for session cookies and authenticated requests. The local-file tuner remains standalone.
+For production, set `APP_ORIGIN=https://ttremolo.vercel.app` and configure the provider credentials and JWT secrets in Vercel Production. Register the exact HTTPS callback URLs below. If Google OAuth is in Testing mode, add the Google accounts you plan to use to the consent screen’s test users. Spotify uses the client ID with PKCE. The local-file tuner remains standalone.
+
+- Google `https://ttremolo.vercel.app/api/auth/google/callback`
+- Spotify `https://ttremolo.vercel.app/api/auth/spotify/callback`
+
+## Move the production database
+
+Production uses a standard PostgreSQL `DATABASE_URL`, currently supplied by the Neon integration. Use a pooled TLS `DATABASE_URL` at runtime and a direct `DATABASE_URL_UNPOOLED` for schema migrations and backups. The application has no Neon-specific data APIs. To move to Supabase or another PostgreSQL host, create an empty target database and test a `pg_dump`/`pg_restore` to it. Preserve all Tremolo tables and migration history. For the cutover, pause writes, take a final backup, and restore it to the target. Point both Vercel Production connection variables at the target, deploy through GitHub, and verify `/api/health` and sign-in. Keep the source backup and connection available until the target is verified.
 
 Tremolo issues its own JWTs, with a 10-minute access token and a rotating refresh token for a session that lasts up to 30 days. Both are kept in HttpOnly cookies. Sign-out and refresh-token reuse revoke the session. Profile settings show already-linked providers. Linking a provider requires a signed-in session and an explicit link request. Provider email is metadata and never merges accounts automatically.
 

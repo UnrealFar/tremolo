@@ -1,0 +1,81 @@
+aiosqlite==0.22.1
+    # via tortoise-orm
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   httpx
+    #   starlette
+    #   tortoise-orm
+asyncpg==0.32.0
+    # via tortoise-orm
+certifi==2026.11.20
+    # via
+    #   httpcore
+    #   httpx
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
+click==8.5.1
+    # via uvicorn
+cryptography==51.0.1
+    # via pyjwt
+fastapi==0.168.1
+    # via tremolo-backend
+h11==0.16.0
+    # via
+    #   httpcore
+    #   uvicorn
+httpcore==1.0.9
+    # via httpx
+httpx==0.29.0
+    # via tremolo-backend
+idna==3.22
+    # via
+    #   anyio
+    #   httpx
+iso8601==2.1.0 ; python_full_version < '4'
+    # via tortoise-orm
+opentelemetry-api==1.46.1
+    # via fastapi
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
+pydantic==2.14.4
+    # via
+    #   fastapi
+    #   pydantic-settings
+pydantic-core==2.50.5
+    # via pydantic
+pydantic-settings==2.16.4
+    # via tremolo-backend
+pyjwt==2.15.1
+    # via tremolo-backend
+pypika-tortoise==0.6.5
+    # via tortoise-orm
+python-dotenv==1.2.4
+    # via pydantic-settings
+starlette==1.10.0
+    # via fastapi
+tortoise-orm==1.1.9
+    # via tremolo-backend
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   fastapi
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   pydantic-settings
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+    #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via tremolo-backend
+uvicorn==0.58.0
+    # via tremolo-backend
