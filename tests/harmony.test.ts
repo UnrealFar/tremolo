@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CAGED, CHORDS, inCagedPosition, pitchClass, ROOTS, SCALES, spelledNote, supportsCaged, tonesFor } from '../src/fretboard/harmony.ts';
+import type { Shape } from '../src/fretboard/harmony.ts';
+import { TUNINGS } from '../src/tuner/music.ts';
+
+test('every chord and scale transposes to each of the 12 roots', () => {
+  for (const [name, formula] of [...CHORDS, ...SCALES]) {
+    const baseline = tonesFor(0, formula).map(({ pitch }) => pitch);
+    for (const [root, label] of ROOTS.entries()) {
+      const tones = tonesFor(root, formula);
+      assert.equal(tones[0].name, label, name);
+      assert.equal(new Set(tones.map(({ pitch }) => pitch)).size, tones.length, name);
+      assert.deepEqual(tones.map(({ pitch }) => pitch), baseline.map((pitch) => pitchClass(pitch + root)), name);
+    }
+  }
+});
+
+test('uses chord and scale degrees and spells pitches across octave boundaries', () => {
+  assert.deepEqual(tonesFor(5, SCALES[0][1]).map(({ name }) => name), ['F', 'G', 'A', 'B♭', 'C', 'D', 'E']);
+  assert.deepEqual(tonesFor(9, SCALES[4][1]).map(({ pitch }) => pitch), [9, 0, 2, 3, 4, 7]);
+  assert.deepEqual(tonesFor(2, CHORDS[10][1]).map(({ name }) => name), ['D', 'F♯', 'A', 'C♯']);
+  assert.deepEqual(tonesFor(0, CHORDS[14][1]).map(({ pitch }) => pitch), [0, 3, 6, 9]);
+  assert.equal(spelledNote(65, tonesFor(6, SCALES[0][1])[6]), 'E♯4');
+  assert.equal(spelledNote(59, tonesFor(1, '1 b7')[1]), 'C♭4');
+});
+
+test('CAGED positions follow all five root anchors and repeat at the octave', () => {
+  const standard = TUNINGS.standard.notes;
+  assert.ok(supportsCaged(standard));
+  assert.ok(supportsCaged(TUNINGS.halfDown.notes));
+  assert.ok(!supportsCaged(TUNINGS.dropD.notes));
+  const starts = { C: 0, A: 2, G: 5, E: 7, D: 9 };
+  for (const shape of Object.keys(CAGED) as Shape[]) {
+    const start = starts[shape];
+    assert.ok(!inCagedPosition(start - 1, 0, shape, standard), shape);
+    for (let i = 0; i <= 4; i++) {
+      assert.ok(inCagedPosition(start + i, 0, shape, standard), shape);
+      assert.ok(inCagedPosition(start + i + 12, 0, shape, standard), shape);
+      assert.ok(inCagedPosition(start + i + 2, 2, shape, standard), shape);
+    }
+    assert.ok(!inCagedPosition(start + 5, 0, shape, standard), shape);
+  }
+});

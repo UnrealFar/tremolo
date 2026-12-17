@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPitchDetector, pitchFrameSize } from './pitch';
 import { createPitchTracker, EMPTY_PITCH } from './pitchTracking';
+import { useReferenceTone } from '../useReferenceTone';
 
 type InputState = 'idle' | 'requesting' | 'listening' | 'error';
 type Capture = {
@@ -35,10 +36,11 @@ export function useTunerAudio() {
   const [channelCount, setChannelCount] = useState(1);
   const [channel, setChannel] = useState(0);
   const [pitch, setPitch] = useState(EMPTY_PITCH);
-  const [playing, setPlaying] = useState(false);
   const captureRef = useRef<Capture | null>(null);
-  const toneRef = useRef<AudioContext | null>(null);
   const ignoreUntil = useRef(0);
+  const { playingFrequency, playTone } = useReferenceTone((playing) => {
+    ignoreUntil.current = playing ? Infinity : performance.now() + 250;
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -55,8 +57,6 @@ export function useTunerAudio() {
       media?.removeEventListener('devicechange', updateDevices);
       if (captureRef.current) release(captureRef.current);
       captureRef.current = null;
-      if (toneRef.current) void toneRef.current.close().catch(() => undefined);
-      toneRef.current = null;
     };
   }, []);
 
@@ -174,41 +174,5 @@ export function useTunerAudio() {
     setChannel(value);
   }
 
-  async function playTone(hz: number) {
-    if (!window.AudioContext) return;
-    if (toneRef.current) void toneRef.current.close().catch(() => undefined);
-    let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      toneRef.current = context;
-      ignoreUntil.current = Infinity;
-      setPlaying(true);
-      await context.resume();
-      if (toneRef.current !== context) return;
-      const now = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = 'triangle';
-      oscillator.frequency.value = hz;
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.onended = finishTone;
-      oscillator.start(now);
-      oscillator.stop(now + 1.1);
-    } catch {
-      if (!context || toneRef.current === context) finishTone();
-    }
-
-    function finishTone() {
-      if (context && toneRef.current !== context) return;
-      if (context) void context.close().catch(() => undefined);
-      toneRef.current = null;
-      ignoreUntil.current = performance.now() + 250;
-      setPlaying(false);
-    }
-  }
-
-  return { status, error, ...pitch, playing, devices, deviceId, channel, channelCount, start, stop, selectDevice, selectChannel, playTone };
+  return { status, error, ...pitch, playing: playingFrequency !== null, devices, deviceId, channel, channelCount, start, stop, selectDevice, selectChannel, playTone };
 }

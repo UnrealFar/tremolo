@@ -42,6 +42,8 @@ The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fr
 
 Open **Fretboard** from the tuner or visit `/fretboard`. Select a string and fret to see its note, octave, and frequency. Matching note names can be highlighted across all octaves. The high string is at the top, and you can switch between 12 and 24 frets. Use the arrow keys to move between positions and Enter or Space to select. On smaller screens, scroll the neck horizontally. The fretboard and tuner share the saved tuning, including custom string notes.
 
+Select **Chords** or **Scales**, then choose one of the 12 roots and a pattern. The explorer highlights its notes, outlines the roots, and lists the note names and degrees. For standard tuning or a tuning that preserves its string intervals, the C, A, G, E, and D selectors show pattern tones around each CAGED position. Choose **24 frets** to see positions repeat up the neck. Select any fret and use **Play** to hear that note as a reference tone.
+
 ## Run the backend locally
 
 Use Python 3.12 or later and [uv](https://docs.astral.sh/uv/). From the repository root:
@@ -85,7 +87,7 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include chords and scales, a metronome, timing feedback, and user-uploaded backing tracks.
+- Future practice tools include a metronome, timing feedback, and user-uploaded backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.

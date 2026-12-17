@@ -5,10 +5,15 @@ import { SiteHeader } from '../SiteHeader';
 import { noteFrequency, noteLabel, noteParts, TUNINGS } from '../tuner/music';
 import type { Tuning } from '../tuner/music';
 import { useTuningSettings } from '../tuningSettings';
+import { useReferenceTone } from '../useReferenceTone';
+import { CAGED, CHORDS, inCagedPosition, pitchClass, ROOTS, SCALES, spelledNote, supportsCaged, tonesFor } from './harmony';
+import type { Shape } from './harmony';
 import '../style.css';
 import './fretboard.css';
 
 type Position = { string: number; fret: number };
+type View = 'Notes' | 'Chords' | 'Scales';
+const VIEWS: View[] = ['Notes', 'Chords', 'Scales'];
 const STRING_COUNT = 6;
 const MARKED_FRETS = new Set([3, 5, 7, 9, 15, 17, 19, 21]);
 const ARROW_STEPS: Record<string, [number, number]> = {
@@ -23,11 +28,28 @@ function Fretboard() {
   const [settings, setSettings] = useTuningSettings();
   const [lastFret, setLastFret] = useState(12);
   const [showMatches, setShowMatches] = useState(true);
+  const [view, setView] = useState<View>('Notes');
+  const [root, setRoot] = useState(0);
+  const [chord, setChord] = useState(0);
+  const [scale, setScale] = useState(0);
+  const [shape, setShape] = useState<Shape | 'all'>('all');
   const [selected, setSelected] = useState<Position>({ string: STRING_COUNT, fret: 0 });
   const [focused, setFocused] = useState(selected);
+  const { playingFrequency, playTone, toneError } = useReferenceTone();
   const openNotes = settings.tuning === 'custom' ? settings.custom : TUNINGS[settings.tuning].notes;
   const selectedNote = openNotes[STRING_COUNT - selected.string] + selected.fret;
   const selectedName = noteParts(selectedNote).name;
+  const frequency = noteFrequency(selectedNote);
+  const canUseCaged = supportsCaged(openNotes);
+  const positionFilter = canUseCaged ? shape : 'all';
+  const exploring = view !== 'Notes';
+  const isChord = view === 'Chords';
+  const patterns = isChord ? CHORDS : SCALES;
+  const [patternName, formula] = patterns[isChord ? chord : scale];
+  const tones = exploring ? tonesFor(root, formula) : [];
+  const tonesByPitch = new Map(tones.map((tone) => [tone.pitch, tone]));
+  const selectedTone = tonesByPitch.get(pitchClass(selectedNote));
+  const selectedLabel = selectedTone ? spelledNote(selectedNote, selectedTone) : noteLabel(selectedNote);
   const frets = Array.from({ length: lastFret + 1 }, (_, fret) => fret);
 
   function changeRange(value: number) {
@@ -53,7 +75,7 @@ function Fretboard() {
       <main className="site-width">
         <div className="intro">
           <h1>Fretboard<span>.</span></h1>
-          <p>Pick a string and fret to see its note and find it across the neck.</p>
+          <p>Explore individual notes, chords, and scales on the same neck.</p>
         </div>
 
         <section className="panel fretboard-controls" aria-label="Fretboard settings">
@@ -71,8 +93,46 @@ function Fretboard() {
               <option value={24}>24 frets</option>
             </select>
           </div>
-          <label className="match-toggle"><input type="checkbox" checked={showMatches} onChange={(event) => setShowMatches(event.target.checked)} /> Highlight matching notes</label>
+          {view === 'Notes' && <label className="match-toggle"><input type="checkbox" checked={showMatches} onChange={(event) => setShowMatches(event.target.checked)} /> Highlight matching notes</label>}
           {settings.tuning === 'custom' && <a className="custom-tuning-link" href="/">Edit custom tuning in the tuner</a>}
+        </section>
+
+        <section className="panel explorer" aria-label="Chord and scale explorer">
+          <fieldset className="explorer-mode">
+            <legend className="visually-hidden">Fretboard view</legend>
+            <div className="segments">
+              {VIEWS.map((option) => <label key={option}>
+                <input type="radio" name="fretboard-view" checked={view === option} onChange={() => setView(option)} />
+                <span>{option}</span>
+              </label>)}
+            </div>
+          </fieldset>
+          {exploring && <>
+            <div className="explorer-fields">
+              <label className="field" htmlFor="explorer-root">Root
+                <select id="explorer-root" value={root} onChange={(event) => setRoot(Number(event.target.value))}>
+                  {ROOTS.map((name, pitch) => <option value={pitch} key={name}>{name}</option>)}
+                </select>
+              </label>
+              <label className="field" htmlFor="explorer-pattern">{isChord ? 'Chord' : 'Scale'}
+                <select id="explorer-pattern" value={isChord ? chord : scale} onChange={(event) => (isChord ? setChord : setScale)(Number(event.target.value))}>
+                  {patterns.map(([name], index) => <option value={index} key={name}>{name}</option>)}
+                </select>
+              </label>
+              <label className="field explorer-position" htmlFor="explorer-position">CAGED position
+                <select id="explorer-position" value={positionFilter} disabled={!canUseCaged} onChange={(event) => setShape(event.target.value as Shape | 'all')}>
+                  <option value="all">All positions</option>
+                  {Object.keys(CAGED).map((name) => <option value={name} key={name}>{name} shape</option>)}
+                </select>
+              </label>
+            </div>
+            {!canUseCaged && <p className="explorer-hint">CAGED positions use standard string intervals.</p>}
+            <ul className="tone-list" aria-label={`${ROOTS[root]} ${patternName} notes`}>
+              {tones.map((tone) => <li key={tone.pitch} data-root={tone.pitch === root || undefined}>
+                {tone.name} <small>{tone.degree}</small>
+              </li>)}
+            </ul>
+          </>}
         </section>
 
         <section className="fretboard-display" aria-labelledby="selected-heading">
@@ -80,12 +140,17 @@ function Fretboard() {
             <div>
               <h2 id="selected-heading">Selected note</h2>
               <div className="fretboard-selection" role="status">
-                <strong>{noteLabel(selectedNote)}</strong>
+                <strong>{selectedLabel}</strong>
                 <span>String {selected.string} · {selected.fret === 0 ? 'Open' : `Fret ${selected.fret}`}</span>
-                <span>{noteFrequency(selectedNote).toFixed(2)} Hz</span>
+                <span>{frequency.toFixed(2)} Hz</span>
               </div>
             </div>
-            {showMatches && <p className="match-legend">Highlighted positions play {selectedName} in any octave.</p>}
+            <button className="fretboard-play" type="button" disabled={playingFrequency === frequency} onClick={() => void playTone(frequency)}>
+              <span aria-hidden="true">♪</span> {playingFrequency === frequency ? `Playing ${selectedLabel}` : `Play ${selectedLabel}`}
+            </button>
+            {toneError && <p className="fretboard-feedback" role="status">{toneError}</p>}
+            {exploring ? <p className="match-legend">{ROOTS[root]} {patternName} · {positionFilter === 'all' ? 'All positions' : `${positionFilter} shape`} · Outlined notes are roots.</p>
+              : showMatches && <p className="match-legend">Highlighted positions play {selectedName} in any octave.</p>}
           </div>
 
           <p id="fretboard-keys" className="visually-hidden">Use the arrow keys to move between positions. Press Enter or Space to select a note.</p>
@@ -106,12 +171,15 @@ function Fretboard() {
                     {frets.map((fret) => {
                       const position = { string, fret };
                       const midi = openNote + fret;
-                      const name = noteParts(midi).name;
+                      const tone = tonesByPitch.get(pitchClass(midi));
+                      const name = tone?.name ?? noteParts(midi).name;
                       const active = string === selected.string && fret === selected.fret;
-                      const match = showMatches && name === selectedName;
+                      const match = exploring ? Boolean(tone && (positionFilter === 'all' || inCagedPosition(fret, root, positionFilter, openNotes)))
+                        : showMatches && name === selectedName;
+                      const isRoot = match && tone?.pitch === root;
                       return <td key={fret} className={fret === 0 ? 'fret-nut' : ''}>
-                        <button id={fretId(position)} type="button" data-match={match || undefined}
-                          aria-label={`String ${string}, ${fret === 0 ? 'open' : `fret ${fret}`}, ${noteLabel(midi)}`}
+                        <button id={fretId(position)} type="button" data-match={match || undefined} data-root={isRoot || undefined}
+                          aria-label={`String ${string}, ${fret === 0 ? 'open' : `fret ${fret}`}, ${tone ? spelledNote(midi, tone) : noteLabel(midi)}${match && tone ? `, ${isRoot ? 'root' : `degree ${tone.degree}`}` : ''}`}
                           aria-pressed={active} tabIndex={string === focused.string && fret === focused.fret ? 0 : -1}
                           onFocus={() => setFocused(position)} onKeyDown={(event) => moveFocus(event, position)}
                           onClick={() => { setFocused(position); setSelected(position); }}>
