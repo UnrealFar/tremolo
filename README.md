@@ -23,6 +23,8 @@ npm run preview
 
 ## Deploy to Vercel
 
+Production URL: [ttremolo.vercel.app](https://ttremolo.vercel.app).
+
 Import the Git repository into Vercel and use its root as the project directory. The included `vercel.json` selects Vite, runs `npm run build:web`, and publishes `dist/`. The hosted build uses separate browser assets. The tuner needs no environment variables to deploy through the Git integration. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 
 The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fresh checkout if you need it. `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are optional values for authenticated CLI or CI workflows. The Google, Spotify, and JWT entries are reserved for the future authentication backend. Add those values to the backend environment when it exists and keep secret names free of the `VITE_` prefix, which exposes values to the browser bundle. [Vite environment variables](https://vite.dev/guide/env-and-mode)
