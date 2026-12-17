@@ -1,23 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getReading, noteFrequency, TUNINGS } from '../src/tuner/music.ts';
-import { createPitchDetector } from '../src/tuner/pitch.ts';
+import { createPitchDetector, pitchFrameSize } from '../src/tuner/pitch.ts';
 
 const FRAME_SIZE = 8192;
 
 for (const rate of [44100, 48000, 96000, 192000]) {
   test(`finds guitar fundamentals and alternate string targets at ${rate} Hz`, () => {
-    const pitch = createPitchDetector(rate, FRAME_SIZE);
+    const frameSize = pitchFrameSize(rate);
+    const pitch = createPitchDetector(rate, frameSize);
     const targets = new Set([...Object.values(TUNINGS).flatMap(({ notes }) => notes), 28, 88]);
     for (const note of targets) {
       const expected = noteFrequency(note) * 2 ** (13 / 1200);
-      const waveform = Float32Array.from({ length: FRAME_SIZE }, (_, index) => {
+      const waveform = Float32Array.from({ length: frameSize }, (_, index) => {
         const phase = 2 * Math.PI * expected * index / rate;
         return 0.12 * Math.sin(phase) + 0.23 * Math.sin(phase * 2) + 0.09 * Math.sin(phase * 3);
       });
       const actual = pitch(waveform);
       assert.ok(actual !== null, `No reading for MIDI note ${note}`);
-      assert.ok(Math.abs(1200 * Math.log2(actual / expected)) < 4, `${expected} Hz measured as ${actual} Hz`);
+      assert.ok(Math.abs(1200 * Math.log2(actual / expected)) < 2, `${expected} Hz measured as ${actual} Hz`);
     }
   });
 }

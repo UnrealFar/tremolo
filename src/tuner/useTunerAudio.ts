@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPitchDetector } from './pitch';
+import { createPitchDetector, pitchFrameSize } from './pitch';
 
 type InputState = 'idle' | 'requesting' | 'listening' | 'error';
 type Capture = {
@@ -112,7 +112,7 @@ export function useTunerAudio() {
 
       const source = context.createMediaStreamSource(stream);
       const analyser = context.createAnalyser();
-      analyser.fftSize = 8192;
+      analyser.fftSize = pitchFrameSize(context.sampleRate);
       const samples = new Float32Array(analyser.fftSize);
       const detect = createPitchDetector(context.sampleRate, samples.length);
       const count = track.getSettings().channelCount ?? 1;
@@ -144,8 +144,8 @@ export function useTunerAudio() {
           analyser.getFloatTimeDomainData(samples);
           const pitch = detect(samples);
           if (pitch !== null) {
-            const consistent = lastPitch !== null && Math.abs(Math.log2(pitch / lastPitch)) < 0.05;
-            lastPitch = consistent ? lastPitch! * 0.6 + pitch * 0.4 : pitch;
+            lastPitch = lastPitch !== null && Math.abs(Math.log2(pitch / lastPitch)) < 0.05
+              ? lastPitch * 0.6 + pitch * 0.4 : pitch;
             lastValid = now;
             setFrequency(lastPitch);
           } else if (lastPitch !== null && now - lastValid > 250) {

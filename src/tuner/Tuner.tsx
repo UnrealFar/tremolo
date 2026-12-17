@@ -80,7 +80,7 @@ export function Tuner() {
               <span className={`signal${isListening ? ' signal-live' : ''}`} role={reading ? undefined : 'status'}><i aria-hidden="true" />{status}</span>
             </div>
 
-            <div className="note-display" aria-label={detected ? `Detected note ${noteLabel(reading!.detected)}` : 'No note detected'}>
+            <div className="note-display" aria-label={reading ? `Detected note ${noteLabel(reading.detected)}` : 'No note detected'}>
               {detected ? <>{detected.name}<sub>{detected.octave}</sub></> : <span className="note-placeholder">—</span>}
             </div>
 
@@ -101,12 +101,13 @@ export function Tuner() {
 
           <section className="panel settings-panel" aria-labelledby="settings-heading">
             <h2 id="settings-heading">Tuner settings</h2>
-            <label className="field">Tuning
-              <select value={tuning} onChange={(event) => setSettings({ ...settings, tuning: event.target.value as Tuning })}>
+            <div className="field">
+              <label htmlFor="tuning">Tuning</label>
+              <select id="tuning" value={tuning} onChange={(event) => setSettings({ ...settings, tuning: event.target.value as Tuning })}>
                 {Object.entries(TUNINGS).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
                 <option value="custom">Custom</option>
               </select>
-            </label>
+            </div>
 
             <fieldset className="mode-field">
               <legend>Mode</legend>
@@ -116,20 +117,22 @@ export function Tuner() {
               <p>{modeHint}</p>
             </fieldset>
 
-            <label className="field">Audio input
-              <select value={audio.deviceId} onChange={(event) => audio.selectDevice(event.target.value)}>
+            <div className="field">
+              <label htmlFor="audio-input">Audio input</label>
+              <select id="audio-input" value={audio.deviceId} onChange={(event) => audio.selectDevice(event.target.value)}>
                 <option value="">Default input</option>
                 {audio.deviceId && !knownDevice && <option value={audio.deviceId}>Unavailable input</option>}
                 {audio.devices.map((device, i) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Audio input ${i + 1}`}</option>)}
               </select>
-            </label>
+            </div>
 
-            {isListening && audio.channelCount > 1 && <label className="field">Input channel
-              <select value={audio.channel} onChange={(event) => audio.selectChannel(Number(event.target.value))}>
+            {isListening && audio.channelCount > 1 && <div className="field">
+              <label htmlFor="input-channel">Input channel</label>
+              <select id="input-channel" value={audio.channel} onChange={(event) => audio.selectChannel(Number(event.target.value))}>
                 <option value={0}>Mix all channels</option>
                 {Array.from({ length: audio.channelCount }, (_, i) => <option key={i} value={i + 1}>Channel {i + 1}</option>)}
               </select>
-            </label>}
+            </div>}
 
             <button className="listen-button" onClick={() => isListening || isRequesting ? audio.stop() : void audio.start()}>
               <span aria-hidden="true" className={isListening || isRequesting ? 'stop-icon' : 'mic-icon'} />
@@ -142,7 +145,7 @@ export function Tuner() {
             <div className="strings-heading">
               <div><h2 id="strings-heading">Guitar strings</h2><p>Low to high · Select a string for manual tuning.</p></div>
               <button className="reference-button" disabled={audio.playing || (!reading && mode === 'chromatic')} onClick={() => void audio.playTone(noteFrequency(target ?? notes[selected]))}>
-                <span aria-hidden="true">♪</span> {audio.playing ? 'Playing reference' : `Play ${noteLabel(target ?? notes[selected])}`}
+                <span aria-hidden="true">♪</span> {audio.playing ? 'Playing reference' : target === undefined && mode === 'chromatic' ? 'Play reference' : `Play ${noteLabel(target ?? notes[selected])}`}
               </button>
             </div>
             <div className="string-grid">
