@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getReading, MAX_TARGET, MIN_TARGET, noteFrequency, noteLabel, noteParts, TUNINGS } from './music';
 import type { Mode, Tuning } from './music';
 import { useTunerAudio } from './useTunerAudio';
+import { AccountMenu } from '../auth/AccountMenu';
 
 const SETTINGS_KEY = 'tremolo.tuner.settings';
 const MODES: { id: Mode; label: string; hint: string }[] = [
@@ -64,6 +65,7 @@ export function Tuner() {
       <header className="site-header">
         <div className="site-width header-content">
           <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/><i/></span>Tremolo</div>
+          {window.location.protocol !== 'file:' && <AccountMenu />}
         </div>
       </header>
 

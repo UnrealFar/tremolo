@@ -27,7 +27,7 @@ Production URL: [ttremolo.vercel.app](https://ttremolo.vercel.app).
 
 Import the Git repository into Vercel and use its root as the project directory. The included `vercel.json` selects Vite, runs `npm run build:web`, and publishes `dist/`. The hosted build uses separate browser assets. The tuner needs no environment variables to deploy through the Git integration. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 
-The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fresh checkout if you need it. `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are optional values for authenticated CLI or CI workflows. The Google, Spotify, and JWT entries are reserved for the future authentication backend. Add those values to the backend environment when it exists and keep secret names free of the `VITE_` prefix, which exposes values to the browser bundle. [Vite environment variables](https://vite.dev/guide/env-and-mode)
+The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fresh checkout if you need it. `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are optional values for authenticated CLI or CI workflows. Keep OAuth and JWT secrets in the API environment. The `VITE_` prefix exposes values to the browser bundle. [Vite environment variables](https://vite.dev/guide/env-and-mode)
 
 ## Using the tuner
 
@@ -51,10 +51,26 @@ Open [the API docs](http://127.0.0.1:8000/docs) or check [database readiness](ht
 
 The initial migration creates users and OAuth identities. Each user can link one identity per provider, and each provider identity belongs to one user. Provider tokens are unnecessary for sign-in and the schema stores only identity metadata. The Vercel tuner still runs independently of the API.
 
+## Configure sign-in
+
+Run the backend on port 8000 and `npm run dev` from the repository root. Open `http://127.0.0.1:5173`. Vite forwards `/api` to the local backend. In `.env`, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `SPOTIFY_CLIENT_ID` for the providers you want to enable. Generate `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` separately by running `python -c "import secrets; print(secrets.token_urlsafe(48))"` twice.
+
+Register these exact local callback URLs with the [Google OAuth web application](https://developers.google.com/identity/openid-connect/openid-connect) and [Spotify application](https://developer.spotify.com/documentation/web-api/concepts/redirect_uri):
+
+- Google `http://127.0.0.1:5173/api/auth/google/callback`
+- Spotify `http://127.0.0.1:5173/api/auth/spotify/callback`
+
+For production, deploy the API with PostgreSQL, apply the migrations, and route `/api/*` on the public tuner origin to the API host using a reverse proxy or an external Vercel rewrite. Set `APP_ORIGIN` on the API to the exact HTTPS origin, and register the corresponding HTTPS callback URLs with both providers. The frontend and API must share the browser-facing origin for session cookies and authenticated requests. The local-file tuner remains standalone.
+
+Tremolo issues its own JWTs, with a 10-minute access token and a rotating refresh token for a session that lasts up to 30 days. Both are kept in HttpOnly cookies. Sign-out and refresh-token reuse revoke the session. Profile settings show already-linked providers. Linking a provider requires a signed-in session and an explicit link request. Provider email is metadata and never merges accounts automatically.
+
+The backend reads the current access level from the database. `0` is a guest, `1` is a signed-in free user, and `2` and above are reserved for paid plans. `-1` is an administrator and satisfies all authenticated levels. `require_level(-1)` protects admin-only routes. New accounts start at `1`.
+
+Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify the account flows against isolated SQLite databases and simulated providers.
+
 ## Project direction
 
 - Future practice tools include an interactive fretboard, chords and scales, a metronome, timing feedback, and user-uploaded backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
-- Accounts will use short-lived JWT access tokens and rotating JWT refresh tokens. Google and Spotify are the initial sign-in providers. A signed-in user can link another supported provider from profile settings. Settings show providers already linked, including the provider used to create the account. Each Tremolo account can link one identity per provider, and each provider identity belongs to one Tremolo account. Spotify serves as a sign-in provider initially.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.
