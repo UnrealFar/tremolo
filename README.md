@@ -21,6 +21,12 @@ npm run preview
 
 `npm run build` creates a self-contained `dist/index.html`. Open that file directly, or use `npm run preview` to serve it locally. If your browser blocks microphone access for local files, use the localhost preview URL.
 
+## Deploy to Vercel
+
+Import the Git repository into Vercel and use its root as the project directory. The included `vercel.json` selects Vite, runs `npm run build:web`, and publishes `dist/`. The hosted build uses separate browser assets. The tuner needs no environment variables to deploy through the Git integration. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fresh checkout if you need it. `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are optional values for authenticated CLI or CI workflows. The Google, Spotify, and JWT entries are reserved for the future authentication backend. Add those values to the backend environment when it exists and keep secret names free of the `VITE_` prefix, which exposes values to the browser bundle. [Vite environment variables](https://vite.dev/guide/env-and-mode)
+
 ## Using the tuner
 
 1. Choose an audio input and select **Start listening**. Allow microphone access when prompted. Input names may become visible after permission is granted. An audio interface appears in the same input menu when the browser exposes it. If your browser reports multiple input channels, you can select the channel your guitar is plugged into.
