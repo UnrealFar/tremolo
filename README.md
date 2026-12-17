@@ -1,0 +1,37 @@
+# Tremolo
+
+Tremolo is a free browser-based guitar tuner. It accepts input from a microphone or a compatible USB audio interface, measures pitch in real time, and works without an account. Audio capture, pitch detection, and reference tones run entirely in the browser. The first release can be hosted as static files.
+
+## Run locally
+
+Use Node.js 22.12 or later and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the localhost URL printed by Vite. Use HTTPS for deployments so the browser can request [audio input permission](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+The build outputs static files to `dist/`.
+
+## Using the tuner
+
+1. Choose an audio input and select **Start listening**. Allow microphone access when prompted. Input names may become visible after permission is granted. An audio interface appears in the same input menu when the browser exposes it. If your browser reports multiple input channels, you can select the channel your guitar is plugged into.
+2. Choose a tuning. Standard (E2 A2 D3 G3 B3 E4) is the initial preset. Use Custom to edit all six target notes. The chosen tuning and custom notes are saved on this browser.
+3. Pluck one string. **Auto** finds the closest string in your tuning, **Manual** measures against the string you select, and **Chromatic** measures against the nearest semitone. The monitor shows the detected note and frequency, target note, and signed offset in cents. It marks readings within 3 cents of the target as in tune. The reference is A4 at 440 Hz.
+4. Use the play button to hear the target note. Pitch readings pause briefly while the reference plays.
+
+## Project direction
+
+- Future practice tools include an interactive fretboard, chords and scales, a metronome, timing feedback, and user-uploaded backing tracks.
+- Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
+- The planned backend uses async FastAPI, Tortoise ORM with versioned schema migrations, SQLite via aiosqlite in development, PostgreSQL in production, and async Redis where caching is needed. Server secrets belong in a gitignored `.env` file.
+- Accounts will use short-lived JWT access tokens and rotating JWT refresh tokens. Google and Spotify are the initial sign-in providers. A signed-in user can link another supported provider from profile settings. Settings show providers already linked, including the provider used to create the account. Each Tremolo account can link one identity per provider, and each provider identity belongs to one Tremolo account. Spotify serves as a sign-in provider initially.
+- Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.
