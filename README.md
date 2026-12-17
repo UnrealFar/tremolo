@@ -19,7 +19,7 @@ npm run build
 npm run preview
 ```
 
-The build outputs static files to `dist/`.
+`npm run build` creates a self-contained `dist/index.html`. Open that file directly, or use `npm run preview` to serve it locally. If your browser blocks microphone access for local files, use the localhost preview URL.
 
 ## Using the tuner
 
