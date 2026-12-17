@@ -74,6 +74,30 @@ export function Tuner() {
         </div>
 
         <div className="workspace">
+          <section className="panel tuner-controls" aria-label="Tuner controls">
+            <button className="listen-button" onClick={() => isListening || isRequesting ? audio.stop() : void audio.start()}>
+              <span aria-hidden="true" className={isListening || isRequesting ? 'stop-icon' : 'mic-icon'} />
+              {isListening ? 'Stop listening' : isRequesting ? 'Cancel' : 'Start listening'}
+            </button>
+
+            <div className="field">
+              <label htmlFor="tuning">Tuning</label>
+              <select id="tuning" value={tuning} onChange={(event) => setSettings({ ...settings, tuning: event.target.value as Tuning })}>
+                {Object.entries(TUNINGS).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+
+            <fieldset className="mode-field">
+              <legend>Mode</legend>
+              <div className="segments" aria-describedby="mode-hint">
+                {MODES.map((option) => <label key={option.id}><input type="radio" name="mode" value={option.id} checked={mode === option.id} onChange={() => setMode(option.id)} /><span>{option.label}</span></label>)}
+              </div>
+              <p id="mode-hint" className="visually-hidden">{modeHint}</p>
+            </fieldset>
+            {audio.error && <p className="input-error" role="alert">{audio.error}</p>}
+          </section>
+
           <section className={`tuner-panel${inTune ? ' in-tune' : ''}`} aria-label="Pitch display">
             <div className="display-top">
               <span>Pitch monitor</span>
@@ -99,51 +123,9 @@ export function Tuner() {
             </dl>
           </section>
 
-          <section className="panel settings-panel" aria-labelledby="settings-heading">
-            <h2 id="settings-heading">Tuner settings</h2>
-            <div className="field">
-              <label htmlFor="tuning">Tuning</label>
-              <select id="tuning" value={tuning} onChange={(event) => setSettings({ ...settings, tuning: event.target.value as Tuning })}>
-                {Object.entries(TUNINGS).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
-                <option value="custom">Custom</option>
-              </select>
-            </div>
-
-            <fieldset className="mode-field">
-              <legend>Mode</legend>
-              <div className="segments">
-                {MODES.map((option) => <label key={option.id}><input type="radio" name="mode" value={option.id} checked={mode === option.id} onChange={() => setMode(option.id)} /><span>{option.label}</span></label>)}
-              </div>
-              <p>{modeHint}</p>
-            </fieldset>
-
-            <div className="field">
-              <label htmlFor="audio-input">Audio input</label>
-              <select id="audio-input" value={audio.deviceId} onChange={(event) => audio.selectDevice(event.target.value)}>
-                <option value="">Default input</option>
-                {audio.deviceId && !knownDevice && <option value={audio.deviceId}>Unavailable input</option>}
-                {audio.devices.map((device, i) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Audio input ${i + 1}`}</option>)}
-              </select>
-            </div>
-
-            {isListening && audio.channelCount > 1 && <div className="field">
-              <label htmlFor="input-channel">Input channel</label>
-              <select id="input-channel" value={audio.channel} onChange={(event) => audio.selectChannel(Number(event.target.value))}>
-                <option value={0}>Mix all channels</option>
-                {Array.from({ length: audio.channelCount }, (_, i) => <option key={i} value={i + 1}>Channel {i + 1}</option>)}
-              </select>
-            </div>}
-
-            <button className="listen-button" onClick={() => isListening || isRequesting ? audio.stop() : void audio.start()}>
-              <span aria-hidden="true" className={isListening || isRequesting ? 'stop-icon' : 'mic-icon'} />
-              {isListening ? 'Stop listening' : isRequesting ? 'Cancel' : 'Start listening'}
-            </button>
-            {audio.error && <p className="input-error" role="alert">{audio.error}</p>}
-          </section>
-
           <section className="panel strings-panel" aria-labelledby="strings-heading">
             <div className="strings-heading">
-              <div><h2 id="strings-heading">Guitar strings</h2><p>Low to high · Select a string for manual tuning.</p></div>
+              <div><h2 id="strings-heading">Guitar strings</h2><p>{mode === 'manual' ? 'Select a string to change your target.' : 'Select a string for manual tuning.'}</p></div>
               <button className="reference-button" disabled={audio.playing || (!reading && mode === 'chromatic')} onClick={() => void audio.playTone(noteFrequency(target ?? notes[selected]))}>
                 <span aria-hidden="true">♪</span> {audio.playing ? 'Playing reference' : target === undefined && mode === 'chromatic' ? 'Play reference' : `Play ${noteLabel(target ?? notes[selected])}`}
               </button>
@@ -151,7 +133,7 @@ export function Tuner() {
             <div className="string-grid">
               {notes.map((note, i) => <div className="string-cell" key={i}>
                 <button className="string-button" aria-label={`String ${6 - i}, ${noteLabel(note)}`} aria-pressed={stringIndex === i} onClick={() => { setSelected(i); setMode('manual'); }}>
-                  <span className="string-number">String {6 - i}</span>
+                  <span className="string-number"><span className="string-prefix">String </span>{6 - i}</span>
                   <span className="string-note">{noteLabel(note)}</span>
                   <span className="string-hz">{noteFrequency(note).toFixed(2)} Hz</span>
                 </button>
@@ -165,6 +147,28 @@ export function Tuner() {
               </div>)}
             </div>
           </section>
+
+          <details className="panel input-panel">
+            <summary>Audio input <span>{audio.devices.find((device) => device.deviceId === audio.deviceId)?.label || (audio.deviceId ? 'Selected input' : 'Default input')}</span></summary>
+            <div className="input-fields">
+              <div className="field">
+                <label htmlFor="audio-input">Input device</label>
+                <select id="audio-input" value={audio.deviceId} onChange={(event) => audio.selectDevice(event.target.value)}>
+                  <option value="">Default input</option>
+                  {audio.deviceId && !knownDevice && <option value={audio.deviceId}>Unavailable input</option>}
+                  {audio.devices.map((device, i) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Audio input ${i + 1}`}</option>)}
+                </select>
+              </div>
+
+              {isListening && audio.channelCount > 1 && <div className="field">
+                <label htmlFor="input-channel">Input channel</label>
+                <select id="input-channel" value={audio.channel} onChange={(event) => audio.selectChannel(Number(event.target.value))}>
+                  <option value={0}>Mix all channels</option>
+                  {Array.from({ length: audio.channelCount }, (_, i) => <option key={i} value={i + 1}>Channel {i + 1}</option>)}
+                </select>
+              </div>}
+            </div>
+          </details>
         </div>
 
         <footer><span>Tremolo</span><span>Audio stays on this device.</span></footer>

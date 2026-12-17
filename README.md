@@ -29,7 +29,7 @@ The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fr
 
 ## Using the tuner
 
-1. Choose an audio input and select **Start listening**. Allow microphone access when prompted. Input names may become visible after permission is granted. An audio interface appears in the same input menu when the browser exposes it. If your browser reports multiple input channels, you can select the channel your guitar is plugged into.
+1. Select **Start listening** and allow microphone access when prompted. To change devices, open **Audio input** below the string buttons. An audio interface appears there when your browser exposes it. If the interface reports multiple channels, choose the channel your guitar is plugged into.
 2. Choose a tuning. Standard (E2 A2 D3 G3 B3 E4) is the initial preset. Use Custom to edit all six target notes. The chosen tuning and custom notes are saved on this browser.
 3. Pluck one string. **Auto** finds the closest string in your tuning, **Manual** measures against the string you select, and **Chromatic** measures against the nearest semitone. The monitor shows the detected note and frequency, target note, and signed offset in cents. It marks readings within 3 cents of the target as in tune. The reference is A4 at 440 Hz.
 4. Use the play button to hear the target note. Pitch readings pause briefly while the reference plays.
