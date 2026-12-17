@@ -45,7 +45,8 @@ export function Tuner() {
   const centsText = cents === null ? '—' : `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)}`;
   const isListening = audio.status === 'listening';
   const isRequesting = audio.status === 'requesting';
-  const status = audio.playing ? 'Playing reference' : reading ? (inTune ? 'In tune' : reading.cents < 0 ? 'Flat' : 'Sharp')
+  const noteStatus = audio.held ? 'Last note held' : inTune ? 'In tune' : reading && reading.cents < 0 ? 'Flat' : 'Sharp';
+  const status = audio.playing ? 'Playing reference' : reading ? noteStatus
     : isListening ? 'Waiting for a note' : isRequesting ? 'Waiting for permission' : 'Input off';
   const modeHint = MODES.find((option) => option.id === mode)?.hint;
   const knownDevice = audio.devices.some((device) => device.deviceId === audio.deviceId);
@@ -98,10 +99,10 @@ export function Tuner() {
             {audio.error && <p className="input-error" role="alert">{audio.error}</p>}
           </section>
 
-          <section className={`tuner-panel${inTune ? ' in-tune' : ''}`} aria-label="Pitch display">
+          <section className={`tuner-panel${inTune ? ' in-tune' : ''}${audio.held ? ' is-held' : ''}`} aria-label="Pitch display">
             <div className="display-top">
               <span>Pitch monitor</span>
-              <span className={`signal${isListening ? ' signal-live' : ''}`} role={reading ? undefined : 'status'}><i aria-hidden="true" />{status}</span>
+              <span className={`signal${isListening ? ' signal-live' : ''}`} role={reading && !audio.held ? undefined : 'status'}><i aria-hidden="true" />{status}</span>
             </div>
 
             <div className="note-display" aria-label={reading ? `Detected note ${noteLabel(reading.detected)}` : 'No note detected'}>

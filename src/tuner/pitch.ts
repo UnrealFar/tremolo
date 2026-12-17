@@ -1,3 +1,9 @@
+function peakOffset(left: number, center: number, right: number) {
+  const curvature = left - 2 * center + right;
+  if (curvature <= 0) return 0;
+  return Math.max(-0.5, Math.min(0.5, (left - right) / (2 * curvature)));
+}
+
 export function pitchFrameSize(sampleRate: number) {
   return Math.min(32768, 2 ** Math.ceil(Math.log2(Math.max(8192, sampleRate / 8))));
 }
@@ -28,7 +34,7 @@ export function createPitchDetector(inputRate: number, frameSize: number) {
       power += sample * sample;
     }
     const variance = power / frame.length - (mean / frame.length) ** 2;
-    if (variance < 0.0015 ** 2) return null;
+    if (variance < 0.0008 ** 2) return null;
 
     difference[0] = 1;
     let runningSum = 0;
@@ -46,6 +52,31 @@ export function createPitchDetector(inputRate: number, frameSize: number) {
     for (let lag = minLag; lag <= maxLag; lag++) {
       if (difference[lag] >= 0.15) continue;
       while (lag < maxLag && difference[lag + 1] < difference[lag]) lag++;
+
+      // A strong overtone can yield an early minimum. Prefer a longer period
+      // only when an integer multiple repeats the waveform appreciably better.
+      const score = difference[lag];
+      if (lag >= 24 && score >= 0.012) {
+        const period = lag + peakOffset(difference[lag - 1], score, difference[lag + 1]);
+        for (let multiple = 2; multiple <= 5; multiple++) {
+          const expected = period * multiple;
+          const radius = Math.max(2, expected * 0.025);
+          let bestLag = 0;
+          let bestScore = Math.min(0.10, score * 0.62);
+          for (let candidate = Math.ceil(expected - radius); candidate <= Math.min(maxLag, expected + radius); candidate++) {
+            const value = difference[candidate];
+            if (value < bestScore && value <= difference[candidate - 1] && value <= difference[candidate + 1]) {
+              bestLag = candidate;
+              bestScore = value;
+            }
+          }
+          if (bestLag) {
+            lag = bestLag;
+            break;
+          }
+        }
+      }
+
       // Refine at the original sample rate to resolve high notes accurately.
       const first = Math.max(1, (lag - 1) * stride);
       const last = Math.min((maxLag + 1) * stride - 1, (lag + 1) * stride);
@@ -68,8 +99,7 @@ export function createPitchDetector(inputRate: number, frameSize: number) {
       }
       const left = errorAt(best - 1);
       const right = errorAt(best + 1);
-      const curvature = left - 2 * center + right;
-      const offset = curvature > 0 ? Math.max(-0.5, Math.min(0.5, (left - right) / (2 * curvature))) : 0;
+      const offset = peakOffset(left, center, right);
       const frequency = inputRate / (best + offset);
       return frequency >= 35 && frequency <= 1600 ? frequency : null;
     }

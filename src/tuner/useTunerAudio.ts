@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPitchDetector, pitchFrameSize } from './pitch';
+import { createPitchTracker, EMPTY_PITCH } from './pitchTracking';
 
 type InputState = 'idle' | 'requesting' | 'listening' | 'error';
 type Capture = {
@@ -33,7 +34,7 @@ export function useTunerAudio() {
   const [deviceId, setDeviceId] = useState('');
   const [channelCount, setChannelCount] = useState(1);
   const [channel, setChannel] = useState(0);
-  const [frequency, setFrequency] = useState<number | null>(null);
+  const [pitch, setPitch] = useState(EMPTY_PITCH);
   const [playing, setPlaying] = useState(false);
   const captureRef = useRef<Capture | null>(null);
   const toneRef = useRef<AudioContext | null>(null);
@@ -63,7 +64,7 @@ export function useTunerAudio() {
     const capture = captureRef.current;
     captureRef.current = null;
     if (capture) release(capture);
-    setFrequency(null);
+    setPitch(EMPTY_PITCH);
     setStatus('idle');
   }
 
@@ -115,11 +116,10 @@ export function useTunerAudio() {
       analyser.fftSize = pitchFrameSize(context.sampleRate);
       const samples = new Float32Array(analyser.fftSize);
       const detect = createPitchDetector(context.sampleRate, samples.length);
+      const tracker = createPitchTracker();
       const count = track.getSettings().channelCount ?? 1;
       const splitter = count > 1 ? context.createChannelSplitter(count) : null;
       if (splitter) source.connect(splitter);
-      let lastPitch: number | null = null;
-      let lastValid = 0;
       let lastAnalysis = -Infinity;
       active.setChannel = (next) => {
         source.disconnect();
@@ -130,8 +130,8 @@ export function useTunerAudio() {
         } else {
           source.connect(analyser);
         }
-        lastPitch = null;
-        setFrequency(null);
+        tracker.reset();
+        setPitch(EMPTY_PITCH);
       };
       setChannelCount(count);
       setChannel(0);
@@ -139,19 +139,14 @@ export function useTunerAudio() {
 
       function analyse(now: number) {
         if (captureRef.current !== active) return;
-        if (now >= ignoreUntil.current && now - lastAnalysis >= 50) {
+        if (now - lastAnalysis >= 50) {
           lastAnalysis = now;
-          analyser.getFloatTimeDomainData(samples);
-          const pitch = detect(samples);
-          if (pitch !== null) {
-            lastPitch = lastPitch !== null && Math.abs(Math.log2(pitch / lastPitch)) < 0.05
-              ? lastPitch * 0.6 + pitch * 0.4 : pitch;
-            lastValid = now;
-            setFrequency(lastPitch);
-          } else if (lastPitch !== null && now - lastValid > 250) {
-            lastPitch = null;
-            setFrequency(null);
+          let detected = null;
+          if (now >= ignoreUntil.current) {
+            analyser.getFloatTimeDomainData(samples);
+            detected = detect(samples);
           }
+          setPitch(tracker.update(detected, now));
         }
         active.frame = requestAnimationFrame(analyse);
       }
@@ -187,7 +182,6 @@ export function useTunerAudio() {
       context = new AudioContext();
       toneRef.current = context;
       ignoreUntil.current = Infinity;
-      setFrequency(null);
       setPlaying(true);
       await context.resume();
       if (toneRef.current !== context) return;
@@ -216,5 +210,5 @@ export function useTunerAudio() {
     }
   }
 
-  return { status, error, frequency, playing, devices, deviceId, channel, channelCount, start, stop, selectDevice, selectChannel, playTone };
+  return { status, error, ...pitch, playing, devices, deviceId, channel, channelCount, start, stop, selectDevice, selectChannel, playTone };
 }

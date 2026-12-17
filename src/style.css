@@ -52,6 +52,7 @@ h1, h2, p { margin: 0; }
 .ticks .major-tick { height: 19px; background: #a39389; }
 .ticks .zero-tick { height: 28px; background: #e8d7c9; }
 .needle { position: absolute; height: 29px; width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--signal); box-shadow: 0 0 12px var(--signal); transition: left 80ms linear; }
+.is-held .needle { opacity: .65; box-shadow: none; }
 .meter-labels { display: flex; justify-content: space-between; position: relative; height: 14px; margin-top: 4px; color: #c5b7ae; font: 11px var(--mono); }
 .meter-labels span { position: absolute; transform: translateX(-50%); }
 .meter-labels span:nth-child(2) { left: 25%; }

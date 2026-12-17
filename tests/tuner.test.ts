@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getReading, noteFrequency, TUNINGS } from '../src/tuner/music.ts';
 import { createPitchDetector, pitchFrameSize } from '../src/tuner/pitch.ts';
+import { createPitchTracker, EMPTY_PITCH } from '../src/tuner/pitchTracking.ts';
 
 const FRAME_SIZE = 8192;
 
@@ -34,6 +35,50 @@ test('rejects silence, DC offset and seeded broadband noise', () => {
     frame[i] = (seed / 2 ** 32 - 0.5) * 0.2;
   }
   assert.equal(pitch(frame), null);
+});
+
+test('separates weak E2 and A2 fundamentals from louder guitar overtones', () => {
+  const rate = 48000;
+  const pitch = createPitchDetector(rate, FRAME_SIZE);
+  for (const [note, harmonic] of [[40, 3], [45, 2]]) {
+    const expected = noteFrequency(note);
+    const frame = Float32Array.from({ length: FRAME_SIZE }, (_, index) => {
+      const phase = 2 * Math.PI * expected * index / rate;
+      return (0.024 * Math.sin(phase) + 0.21 * Math.sin(harmonic * phase)) * Math.exp(-index / 32000);
+    });
+    const actual = pitch(frame);
+    assert.ok(actual !== null && Math.abs(1200 * Math.log2(actual / expected)) < 3, `${expected} Hz measured as ${actual} Hz`);
+  }
+});
+
+test('continuously measures an isolated overtone and a quiet input at their actual pitch', () => {
+  const rate = 48000;
+  const pitch = createPitchDetector(rate, FRAME_SIZE);
+  const expected = noteFrequency(59);
+  const frame = Float32Array.from({ length: FRAME_SIZE }, (_, index) => 0.0014 * Math.sin(2 * Math.PI * expected * index / rate));
+  const actual = pitch(frame);
+  assert.ok(actual !== null && Math.abs(1200 * Math.log2(actual / expected)) < 3);
+});
+
+test('ignores brief false notes, holds the last pitch during silence and replaces it after confirmation', () => {
+  const tracker = createPitchTracker();
+  const e2 = noteFrequency(40);
+  const a2 = noteFrequency(45);
+  const g3 = noteFrequency(55);
+  const b3 = noteFrequency(59);
+  assert.deepEqual(tracker.update(b3, 0), EMPTY_PITCH);
+  assert.deepEqual(tracker.update(b3, 50), EMPTY_PITCH);
+  assert.deepEqual(tracker.update(e2, 100), EMPTY_PITCH);
+  assert.deepEqual(tracker.update(e2, 150), EMPTY_PITCH);
+  assert.deepEqual(tracker.update(e2, 200), { frequency: e2, held: false });
+  assert.deepEqual(tracker.update(null, 450), { frequency: e2, held: true });
+  assert.deepEqual(tracker.update(g3, 5000), { frequency: e2, held: true });
+  assert.deepEqual(tracker.update(b3, 5050), { frequency: e2, held: true });
+  assert.deepEqual(tracker.update(a2, 5100), { frequency: e2, held: true });
+  assert.deepEqual(tracker.update(a2, 5150), { frequency: e2, held: true });
+  assert.deepEqual(tracker.update(a2, 5200), { frequency: a2, held: false });
+  tracker.reset();
+  assert.deepEqual(tracker.update(null, 5250), EMPTY_PITCH);
 });
 
 test('measures cents against the active tuning, selected string or nearest chromatic note', () => {
