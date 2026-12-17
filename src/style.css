@@ -20,7 +20,10 @@ h1, h2, p { margin: 0; }
 
 .site-width { width: min(1080px, calc(100% - 64px)); margin-inline: auto; }
 .site-header { border-bottom: 1px solid var(--line); }
-.header-content { display: flex; align-items: center; justify-content: space-between; min-height: 55px; }
+.header-content { display: flex; align-items: center; gap: 12px; min-height: 55px; }
+.tool-nav { margin-inline-start: auto; font-size: 13px; }
+.tool-nav a { display: inline-block; padding: 7px 3px; color: var(--muted); text-underline-offset: 3px; }
+.tool-nav a:hover { color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.06em; }
 .brand-mark { display: flex; align-items: center; justify-content: center; gap: 2px; width: 31px; height: 31px; border-radius: 8px; background: var(--accent); }
 .brand-mark i { width: 2px; height: 11px; background: #fff7eb; border-radius: 2px; }

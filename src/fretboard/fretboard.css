@@ -1,0 +1,37 @@
+.fretboard-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(max-content, 2fr); align-items: end; gap: 12px; margin-bottom: 12px; }
+.match-toggle { display: flex; align-items: center; gap: 7px; min-height: 38px; font-size: 13px; cursor: pointer; }
+.match-toggle input { accent-color: var(--accent); }
+.custom-tuning-link { grid-column: 1 / -1; color: var(--accent); font-size: 13px; }
+.fretboard-display { padding: 16px 0 5px; border-radius: 14px; color: #fbf1e6; background: #24201f; }
+.fretboard-readout { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; padding: 0 16px 12px; }
+.fretboard-readout h2 { color: #d9c7ba; font-size: 13px; }
+.fretboard-selection { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.fretboard-selection strong { font-size: 36px; letter-spacing: -.05em; }
+.fretboard-selection span, .match-legend { color: #d9c7ba; font: 12px var(--mono); }
+.match-legend { line-height: 1.4; }
+.fretboard-scroll { overflow-x: auto; scroll-padding-inline: 67px 8px; }
+.fretboard-neck { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; text-align: center; }
+.fretboard-neck th, .fretboard-neck td { min-width: 46px; padding: 0; }
+.fretboard-neck thead { color: #d9c7ba; font: 12px var(--mono); }
+.fretboard-neck thead th { padding-top: 6px; }
+.fretboard-neck th:first-child { position: sticky; z-index: 1; left: 0; min-width: 62px; background: #24201f; }
+.fretboard-neck tbody th { color: #fbf1e6; font: 600 12px var(--mono); }
+.fretboard-neck tbody th small { color: #d9c7ba; }
+.fretboard-neck td { position: relative; height: 43px; border-right: 1px solid #786358; background: #392e2a; }
+.fretboard-neck tbody tr:nth-child(even) td { background: #3d312c; }
+.fretboard-neck td::before { position: absolute; left: 0; right: 0; top: 50%; height: 1px; content: ''; background: #8d796e; pointer-events: none; }
+.fretboard-neck tbody tr:nth-child(n + 4) td::before { height: 2px; }
+.fretboard-neck .fret-nut { border-right: 3px solid #beaa99; }
+.fretboard-neck td.fret-nut { background: #2d2624; }
+.fret-inlay { display: block; height: 16px; font-size: 12px; letter-spacing: 2px; color: #f7a28d; }
+.fretboard-neck button { position: relative; width: 100%; min-height: 43px; border: 0; color: #fbf1e6; background: transparent; font: 600 12px var(--mono); }
+.fretboard-neck button span { display: inline-grid; place-items: center; min-width: 29px; min-height: 24px; padding: 2px; border-radius: 5px; background: #392e2a; }
+.fretboard-neck button:hover span { background: #675048; }
+.fretboard-neck button[data-match='true'] span { background: #704435; color: #fff5ea; box-shadow: inset 0 0 0 1px #b47864; }
+.fretboard-neck button[aria-pressed='true'] span { background: #f7a28d; color: #24201f; box-shadow: none; }
+.fretboard-neck button:focus-visible { outline-color: #f7a28d; outline-offset: -3px; }
+
+@media (max-width: 550px) {
+  .fretboard-controls { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 6px 10px; }
+  .match-toggle { grid-column: 1 / -1; min-height: 32px; }
+}

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getReading, MAX_TARGET, MIN_TARGET, noteFrequency, noteLabel, noteParts, TUNINGS } from './music';
 import type { Mode, Tuning } from './music';
 import { useTunerAudio } from './useTunerAudio';
-import { AccountMenu } from '../auth/AccountMenu';
+import { hostedOrigin, SiteHeader } from '../SiteHeader';
+import { useTuningSettings } from '../tuningSettings';
 
-const SETTINGS_KEY = 'tremolo.tuner.settings';
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'auto', label: 'Auto', hint: 'Matches the nearest string in your tuning.' },
   { id: 'manual', label: 'Manual', hint: 'Choose a string to tune to its target note.' },
@@ -13,25 +13,8 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 const CUSTOM_NOTES = Array.from({ length: MAX_TARGET - MIN_TARGET + 1 }, (_, i) => i + MIN_TARGET);
 const METER_TICKS = Array.from({ length: 21 }, (_, i) => i);
 
-function readSettings(): { tuning: Tuning; custom: number[] } {
-  const defaults = { tuning: 'standard' as const, custom: [...TUNINGS.standard.notes] };
-  try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
-    if (!saved) return defaults;
-    const tuning = saved.tuning === 'custom' || Object.hasOwn(TUNINGS, saved.tuning) ? saved.tuning : defaults.tuning;
-    const custom = saved.custom;
-    return {
-      tuning,
-      custom: Array.isArray(custom) && custom.length === 6 && custom.every((note) => Number.isInteger(note) && note >= MIN_TARGET && note <= MAX_TARGET)
-        ? custom : defaults.custom,
-    };
-  } catch {
-    return defaults;
-  }
-}
-
 export function Tuner() {
-  const [settings, setSettings] = useState(readSettings);
+  const [settings, setSettings] = useTuningSettings();
   const [mode, setMode] = useState<Mode>('auto');
   const [selected, setSelected] = useState(0);
   const audio = useTunerAudio();
@@ -52,22 +35,9 @@ export function Tuner() {
   const modeHint = MODES.find((option) => option.id === mode)?.hint;
   const knownDevice = audio.devices.some((device) => device.deviceId === audio.deviceId);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch {
-      // Private browsing and storage policies can disable persistence.
-    }
-  }, [settings]);
-
   return (
     <>
-      <header className="site-header">
-        <div className="site-width header-content">
-          <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/><i/></span>Tremolo</div>
-          {window.location.protocol !== 'file:' && <AccountMenu />}
-        </div>
-      </header>
+      <SiteHeader tool="tuner" />
 
       <main className="site-width">
         <div className="intro">
@@ -176,8 +146,8 @@ export function Tuner() {
         <footer>
           <span>Uses A4 = 440Hz as reference</span>
           <nav aria-label="Legal">
-            <a href={`${window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : ''}/tos`}>Terms of Service</a>
-            <a href={`${window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : ''}/privacy-policy`}>Privacy Policy</a>
+            <a href={`${hostedOrigin}/tos`}>Terms of Service</a>
+            <a href={`${hostedOrigin}/privacy-policy`}>Privacy Policy</a>
           </nav>
         </footer>
       </main>

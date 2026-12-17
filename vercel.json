@@ -11,6 +11,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/fretboard", "destination": "/fretboard.html" },
     { "source": "/tos", "destination": "/tos.html" },
     { "source": "/privacy-policy", "destination": "/privacy-policy.html" }
   ]

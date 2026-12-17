@@ -1,6 +1,6 @@
 # Tremolo
 
-Tremolo is a free browser-based guitar tuner. It accepts input from a microphone or a compatible USB audio interface, measures pitch in real time, and works without an account. Audio capture, pitch detection, and reference tones run entirely in the browser. The first release can be hosted as static files.
+Tremolo has a free browser-based guitar tuner and interactive fretboard. The tuner accepts input from a microphone or a compatible USB audio interface and measures pitch in real time. Both tools work without an account. Audio capture, pitch detection, and reference tones run entirely in the browser.
 
 ## Run locally
 
@@ -37,6 +37,10 @@ The gitignored `.env` is for local values. Copy `.env.example` to `.env` on a fr
 2. Choose a tuning. Standard (E2 A2 D3 G3 B3 E4) is the initial preset. Use Custom to edit all six target notes. The chosen tuning and custom notes are saved on this browser.
 3. Pluck one string. **Auto** finds the closest string in your tuning, **Manual** measures against the string you select, and **Chromatic** measures against the nearest semitone. The monitor shows the detected note and frequency, target note, and signed offset in cents. It marks readings within 3 cents of the target as in tune. When the sound fades, **Last note held** keeps the reading visible until a new stable pitch is detected or you stop listening. The reference is A4 at 440 Hz.
 4. Use the play button to hear the target note. Pitch readings pause briefly while the reference plays.
+
+## Using the fretboard
+
+Open **Fretboard** from the tuner or visit `/fretboard`. Select a string and fret to see its note, octave, and frequency. Matching note names can be highlighted across all octaves. The high string is at the top, and you can switch between 12 and 24 frets. Use the arrow keys to move between positions and Enter or Space to select. On smaller screens, scroll the neck horizontally. The fretboard and tuner share the saved tuning, including custom string notes.
 
 ## Run the backend locally
 
@@ -81,7 +85,7 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include an interactive fretboard, chords and scales, a metronome, timing feedback, and user-uploaded backing tracks.
+- Future practice tools include chords and scales, a metronome, timing feedback, and user-uploaded backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.
