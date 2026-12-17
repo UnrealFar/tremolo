@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { build } from 'vite';
 
 const result = await build({
+  configFile: false,
   base: './',
   build: {
     write: false,

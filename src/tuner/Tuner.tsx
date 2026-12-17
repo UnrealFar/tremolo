@@ -173,7 +173,13 @@ export function Tuner() {
           </details>
         </div>
 
-        <footer><span>Tremolo</span><span>Uses A4 = 440Hz as reference</span></footer>
+        <footer>
+          <span>Uses A4 = 440Hz as reference</span>
+          <nav aria-label="Legal">
+            <a href={`${window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : ''}/tos`}>Terms of Service</a>
+            <a href={`${window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : ''}/privacy-policy`}>Privacy Policy</a>
+          </nav>
+        </footer>
       </main>
     </>
   );

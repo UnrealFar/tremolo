@@ -112,7 +112,14 @@ select { width: 100%; padding: 9px 10px; color: inherit; background: var(--paper
 .input-panel summary span { display: inline-block; max-width: 55%; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--muted); font-weight: 400; }
 .input-panel summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .input-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
-footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0 16px; font-size: 12px; color: var(--muted); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0 16px; font-size: 12px; color: var(--muted); }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+footer a { color: inherit; }
+.policy-page { width: min(680px, calc(100% - 32px)); margin: 38px auto; line-height: 1.65; }
+.policy-page h1 { margin: 12px 0; line-height: 1.15; font-size: clamp(32px, 6vw, 48px); }
+.policy-page h2 { margin: 24px 0 6px; font-size: 20px; }
+.policy-page p + p { margin-top: 10px; }
+.policy-page a { color: var(--accent); }
 
 @media (max-width: 720px) {
   .site-width { width: calc(100% - 32px); }

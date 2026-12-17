@@ -67,6 +67,8 @@ For production, set `APP_ORIGIN=https://ttremolo.vercel.app` and configure the p
 - Google `https://ttremolo.vercel.app/api/auth/google/callback`
 - Spotify `https://ttremolo.vercel.app/api/auth/spotify/callback`
 
+For Google Auth Platform branding, use the public [Terms of Service](https://ttremolo.vercel.app/tos) and [Privacy Policy](https://ttremolo.vercel.app/privacy-policy) URLs.
+
 ## Move the production database
 
 Production uses a standard PostgreSQL `DATABASE_URL`, currently supplied by the Neon integration. Use a pooled TLS `DATABASE_URL` at runtime and a direct `DATABASE_URL_UNPOOLED` for schema migrations and backups. The application has no Neon-specific data APIs. To move to Supabase or another PostgreSQL host, create an empty target database and test a `pg_dump`/`pg_restore` to it. Preserve all Tremolo tables and migration history. For the cutover, pause writes, take a final backup, and restore it to the target. Point both Vercel Production connection variables at the target, deploy through GitHub, and verify `/api/health` and sign-in. Keep the source backup and connection available until the target is verified.

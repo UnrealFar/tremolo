@@ -10,6 +10,8 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index" }
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/tos", "destination": "/tos.html" },
+    { "source": "/privacy-policy", "destination": "/privacy-policy.html" }
   ]
 }
