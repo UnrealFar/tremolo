@@ -5,7 +5,8 @@
 .meter-settings legend { font-size: 12px; font-weight: 650; padding: 0; margin-bottom: 5px; }
 .beat-display { display: flex; flex-wrap: wrap; gap: 5px; border-radius: 9px; padding: 10px; background: #24201f; color: #e6d8ce; }
 .beat-display span { display: grid; place-items: center; min-width: 29px; min-height: 32px; border: 1px solid #69564e; border-radius: 5px; font: 12px var(--mono); }
-.beat-display span[data-downbeat='true'] { border-color: #f7a28d; }
+.beat-display span[data-kind='downbeat'] { border-color: #f7a28d; }
+.beat-display span[data-kind='subdivision']:not([data-current='true']) { color: #bcaaa0; }
 .beat-display span[data-current='true'] { color: #24201f; background: #efcfb2; }
-.beat-display span[data-current='true'][data-downbeat='true'] { background: #f7a28d; }
+.beat-display span[data-current='true'][data-kind='downbeat'] { background: #f7a28d; }
 .metronome-hint { font-size: 13px; color: var(--muted); }

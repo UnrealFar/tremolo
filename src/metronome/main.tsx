@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startBeatClock } from '../beatClock';
 import { SiteHeader } from '../SiteHeader';
+import { clickInterval, clickKind } from './meter';
 import '../style.css';
 import './metronome.css';
 
@@ -13,13 +14,16 @@ function release(playback: Playback) {
   void playback.context.close().catch(() => undefined);
 }
 
-function clickBeat(context: AudioContext, time: number, accented: boolean) {
+const CLICKS = { downbeat: [1540, 0.32], pulse: [1000, 0.20], subdivision: [760, 0.09] } as const;
+
+function clickBeat(context: AudioContext, time: number, kind: keyof typeof CLICKS) {
+  const [frequency, volume] = CLICKS[kind];
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = 'triangle';
-  oscillator.frequency.value = accented ? 1540 : 1000;
+  oscillator.frequency.value = frequency;
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(accented ? 0.32 : 0.20, time + 0.003);
+  gain.gain.exponentialRampToValueAtTime(volume, time + 0.003);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(time);
@@ -67,8 +71,8 @@ function Metronome() {
       const session = playback;
       if (active.current !== session) return;
       const startTime = context.currentTime + 0.04;
-      const interval = 60 / bpm;
-      session.cancel = startBeatClock(context, startTime, interval, (index, time) => clickBeat(context, time, index % numerator === 0));
+      const interval = clickInterval(bpm, denominator);
+      session.cancel = startBeatClock(context, startTime, interval, (index, time) => clickBeat(context, time, clickKind(index % numerator, denominator)));
       let shown = -1;
       function display() {
         if (active.current !== session) return;
@@ -95,7 +99,7 @@ function Metronome() {
         <section className="panel metronome" aria-label="Metronome controls">
           <div className="metronome-settings">
             <div className="field">
-              <label htmlFor="metronome-bpm">BPM</label>
+              <label htmlFor="metronome-bpm">BPM (quarter notes)</label>
               <input id="metronome-bpm" type="number" inputMode="numeric" min={30} max={300} value={tempo}
                 disabled={running} aria-invalid={!validTempo} onChange={(event) => setTempo(event.target.value)} />
             </div>
@@ -111,12 +115,12 @@ function Metronome() {
             </fieldset>
           </div>
           <div className="beat-display" aria-hidden="true">
-            {Array.from({ length: numerator }, (_, index) => <span key={index} data-current={beat === index} data-downbeat={index === 0}>{index + 1}</span>)}
+            {Array.from({ length: numerator }, (_, index) => <span key={index} data-current={beat === index} data-kind={clickKind(index, denominator)}>{index + 1}</span>)}
           </div>
           <button type="button" className="listen-button" disabled={!running && !validTempo} onClick={() => running ? stop() : void start()}>
             {running ? 'Stop metronome' : 'Start metronome'}
           </button>
-          <p className="metronome-hint">{validTempo ? `One click per ${denominator === 2 ? 'half' : denominator === 4 ? 'quarter' : denominator === 8 ? 'eighth' : 'sixteenth'} note.` : 'Enter a tempo from 30 to 300 BPM.'}</p>
+          <p className="metronome-hint">{validTempo ? 'The first click is accented. Eighth- and sixteenth-note subdivisions between quarter pulses are lighter.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
           {error && <p className="input-error" role="alert">{error}</p>}
         </section>
         <footer><span>Tremolo</span><nav aria-label="Legal"><a href="/tos">Terms of Service</a><a href="/privacy-policy">Privacy Policy</a></nav></footer>

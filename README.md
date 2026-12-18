@@ -48,7 +48,7 @@ In **Scales**, choose a tempo from 30 to 300 BPM and select **Play scale**. Play
 
 ## Using the metronome
 
-Open **Metronome** or visit `/metronome`. Set 30–300 BPM and choose a time signature from 1–12 beats per bar with a half, quarter, eighth, or sixteenth note as the beat. Start playback to hear one click per beat, with a higher click on the first beat of each bar. Stop playback before changing tempo or meter.
+Open **Metronome** or visit `/metronome`. Set a quarter-note tempo of 30–300 BPM and choose a time signature. The denominator sets the click spacing, and eighth- and sixteenth-note subdivisions between quarter pulses are lighter. The first click of every bar is accented. Stop playback before changing tempo or meter.
 
 ## Run the backend locally
 
