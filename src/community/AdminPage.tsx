@@ -68,7 +68,7 @@ export function AdminPage() {
           void work(async () => { setTab(await api(`/api/tabs/${encodeURIComponent(id)}`)); });
         }}><label className="field">Tab ID<input name="id" required placeholder="From the tab link" /></label><button disabled={busy}>Load tab</button></form>
         {tab && <>
-          <TabForm key={tab.id} tab={tab} busy={busy} action="Save admin edit" submit={(data) => void work(async () => {
+          <TabForm key={tab.id} tab={tab} compact busy={busy} action="Save admin edit" submit={(data) => void work(async () => {
             setTab(await send(`/api/admin/tabs/${tab.id}`, 'PUT', data)); setNotice('Tab updated.');
           })} />
           <button type="button" className="danger" disabled={busy} onClick={() => {
