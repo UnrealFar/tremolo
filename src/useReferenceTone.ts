@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPluckedWave, schedulePluck } from './pluckedTone';
 
 export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) {
-  const [playingFrequency, setPlayingFrequency] = useState<number | null>(null);
+  const [playing, setPlaying] = useState<number | 'sequence' | null>(null);
   const [toneError, setToneError] = useState('');
   const active = useRef<AudioContext | null>(null);
 
@@ -12,7 +12,16 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
     if (context) void context.close().catch(() => undefined);
   }, []);
 
-  async function playTone(frequency: number) {
+  function stop() {
+    const context = active.current;
+    active.current = null;
+    if (context) void context.close().catch(() => undefined);
+    setPlaying(null);
+    onPlaybackChange?.(false);
+  }
+
+  async function play(frequencies: readonly number[], beat?: number) {
+    if (!frequencies.length) return;
     if (!window.AudioContext) {
       setToneError('This browser does not support note playback.');
       return;
@@ -25,21 +34,23 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
 
     function finish() {
       if (context && active.current !== context) return;
-      active.current = null;
-      if (context) void context.close().catch(() => undefined);
-      setPlayingFrequency(null);
-      onPlaybackChange?.(false);
+      stop();
     }
 
     try {
       context = new AudioContext();
       active.current = context;
-      setPlayingFrequency(frequency);
+      setPlaying(beat === undefined ? frequencies[0] : 'sequence');
       onPlaybackChange?.(true);
       await context.resume();
       if (active.current !== context) return;
-      const oscillator = schedulePluck(context, createPluckedWave(context), frequency, context.currentTime, 1.1);
-      oscillator.onended = finish;
+      const wave = createPluckedWave(context);
+      const start = context.currentTime + 0.02;
+      const duration = beat === undefined ? 1.1 : Math.min(0.8, beat * 0.9);
+      frequencies.forEach((frequency, index) => {
+        const oscillator = schedulePluck(context!, wave, frequency, start + index * (beat ?? 0), duration);
+        if (index === frequencies.length - 1) oscillator.onended = finish;
+      });
     } catch {
       if (context && active.current !== context) return;
       setToneError('Could not play the note. Try again.');
@@ -47,5 +58,11 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
     }
   }
 
-  return { playingFrequency, playTone, toneError };
+  return {
+    playingFrequency: typeof playing === 'number' ? playing : null,
+    playingSequence: playing === 'sequence',
+    playTone: (frequency: number) => play([frequency]),
+    playSequence: (frequencies: readonly number[], bpm: number) => play(frequencies, 60 / bpm),
+    stop, toneError,
+  };
 }

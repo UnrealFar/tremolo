@@ -44,6 +44,8 @@ Open **Fretboard** from the tuner or visit `/fretboard`. Select a string and fre
 
 Select **Chords** or **Scales**, then choose one of the 12 roots and a pattern. The explorer highlights its notes, outlines the roots, and lists the note names and degrees. For standard tuning or a tuning that preserves its string intervals, the C, A, G, E, and D selectors show pattern tones around each CAGED position. Choose **24 frets** to see positions repeat up the neck. Select any fret and use **Play** to hear that note as a reference tone.
 
+In **Scales**, choose a tempo from 30 to 300 BPM and select **Play scale**. The player sounds the available pitches from lowest to highest, one note per beat. With a CAGED shape selected, use **Fret span** to choose an occurrence of that shape. **Stop scale** ends playback, and playing a single note interrupts the scale.
+
 ## Run the backend locally
 
 Use Python 3.12 or later and [uv](https://docs.astral.sh/uv/). From the repository root:

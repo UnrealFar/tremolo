@@ -10,6 +10,10 @@
 .tone-list li { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: #faf6f1; }
 .tone-list li[data-root='true'] { border-color: var(--accent); background: #fdf0eb; }
 .tone-list small { color: var(--muted); }
+.scale-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; }
+.scale-playback input { width: 75px; min-height: 37px; padding: 5px 8px; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+.scale-playback .explorer-hint { flex-basis: 100%; }
+.scale-play-button { min-height: 37px; padding: 5px 13px; border: 0; border-radius: 6px; color: white; background: var(--accent); font-size: 13px; font-weight: 650; }
 .fretboard-display { padding: 16px 0 5px; border-radius: 14px; color: #fbf1e6; background: #24201f; }
 .fretboard-readout { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; padding: 0 16px 12px; }
 .fretboard-readout h2 { color: #d9c7ba; font-size: 13px; }

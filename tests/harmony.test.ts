@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CAGED, CHORDS, inCagedPosition, pitchClass, ROOTS, SCALES, spelledNote, supportsCaged, tonesFor } from '../src/fretboard/harmony.ts';
+import { CAGED, CHORDS, cagedRanges, inCagedPosition, pitchClass, ROOTS, SCALES, scalePitches, spelledNote, supportsCaged, tonesFor } from '../src/fretboard/harmony.ts';
 import type { Shape } from '../src/fretboard/harmony.ts';
 import { TUNINGS } from '../src/tuner/music.ts';
 
@@ -14,6 +14,16 @@ test('every chord and scale transposes to each of the 12 roots', () => {
       assert.deepEqual(tones.map(({ pitch }) => pitch), baseline.map((pitch) => pitchClass(pitch + root)), name);
     }
   }
+});
+
+test('scale playback uses only available pitches in the chosen CAGED occurrence', () => {
+  const standard = TUNINGS.standard.notes;
+  const ranges = cagedRanges(24, 0, 'E', standard);
+  assert.deepEqual(ranges, [{ start: 7, end: 11 }, { start: 19, end: 23 }]);
+  const notes = tonesFor(0, SCALES[0][1]).map(({ pitch }) => pitch);
+  const lower = scalePitches(standard, notes, [ranges[0]]);
+  assert.deepEqual(lower, [47, 48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74]);
+  assert.deepEqual(scalePitches(standard, notes, [ranges[1]]), lower.map((note) => note + 12));
 });
 
 test('uses chord and scale degrees and spells pitches across octave boundaries', () => {

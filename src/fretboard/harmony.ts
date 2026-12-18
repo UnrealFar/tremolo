@@ -99,3 +99,29 @@ export function inCagedPosition(fret: number, root: number, shape: Shape, openNo
   const anchor = root - openNotes[rootString];
   return pitchClass(fret - anchor - start) <= 4;
 }
+
+export type FretRange = { start: number; end: number };
+
+export function cagedRanges(lastFret: number, root: number, shape: Shape, openNotes: readonly number[]): FretRange[] {
+  const ranges: FretRange[] = [];
+  for (let fret = 0; fret <= lastFret; fret++) {
+    if (!inCagedPosition(fret, root, shape, openNotes)) continue;
+    const last = ranges.at(-1);
+    if (last && last.end === fret - 1) last.end = fret;
+    else ranges.push({ start: fret, end: fret });
+  }
+  return ranges;
+}
+
+export function scalePitches(openNotes: readonly number[], pitchClasses: readonly number[], ranges: readonly FretRange[]) {
+  const pitches = new Set<number>();
+  for (const { start, end } of ranges) {
+    for (const open of openNotes) {
+      for (let fret = start; fret <= end; fret++) {
+        const midi = open + fret;
+        if (pitchClasses.includes(pitchClass(midi))) pitches.add(midi);
+      }
+    }
+  }
+  return [...pitches].sort((a, b) => a - b);
+}
