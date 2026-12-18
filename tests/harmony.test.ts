@@ -3,6 +3,15 @@ import { test } from 'node:test';
 import { CAGED, CHORDS, cagedRanges, inCagedPosition, pitchClass, ROOTS, SCALES, scalePitches, spelledNote, supportsCaged, tonesFor } from '../src/fretboard/harmony.ts';
 import type { Shape } from '../src/fretboard/harmony.ts';
 import { TUNINGS } from '../src/tuner/music.ts';
+import { scaleRoute } from '../src/fretboard/harmony.ts';
+
+test('scale playback starts at the lowest root and covers the notes below it in a shape', () => {
+  const pitches = [47, 48, 50, 52];
+  assert.deepEqual(scaleRoute(pitches, 0, true), [48, 50, 52, 50, 48, 47, 48]);
+  assert.deepEqual(scaleRoute(pitches, 0, false), [48, 50, 52, 50, 48]);
+  assert.deepEqual(scaleRoute(pitches, 0, true, 2), [50, 52, 50, 48, 47, 48, 50]);
+  assert.deepEqual(scaleRoute([47], 0, true), [47]);
+});
 
 test('every chord and scale transposes to each of the 12 roots', () => {
   for (const [name, formula] of [...CHORDS, ...SCALES]) {

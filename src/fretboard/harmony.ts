@@ -125,3 +125,10 @@ export function scalePitches(openNotes: readonly number[], pitchClasses: readonl
   }
   return [...pitches].sort((a, b) => a - b);
 }
+
+export function scaleRoute(pitches: readonly number[], root: number, useFullSpan: boolean, pickedIndex = -1) {
+  if (!pitches.length) return [];
+  const start = pickedIndex >= 0 ? pickedIndex : Math.max(0, pitches.findIndex((midi) => pitchClass(midi) === root));
+  const bottom = useFullSpan ? 0 : start;
+  return [...pitches.slice(start), ...pitches.slice(bottom, -1).reverse(), ...pitches.slice(bottom + 1, start + 1)];
+}

@@ -6,7 +6,7 @@ import { noteFrequency, noteLabel, noteParts, TUNINGS } from '../tuner/music';
 import type { Tuning } from '../tuner/music';
 import { useTuningSettings } from '../tuningSettings';
 import { useReferenceTone } from '../useReferenceTone';
-import { CAGED, CHORDS, cagedRanges, inCagedPosition, pitchClass, ROOTS, SCALES, scalePitches, spelledNote, supportsCaged, tonesFor } from './harmony';
+import { CAGED, CHORDS, cagedRanges, inCagedPosition, pitchClass, ROOTS, SCALES, scalePitches, scaleRoute, spelledNote, supportsCaged, tonesFor } from './harmony';
 import type { Shape } from './harmony';
 import '../style.css';
 import './fretboard.css';
@@ -87,7 +87,7 @@ function Fretboard() {
 
   function startScale(position?: Position, seek = false) {
     let notes = pitches;
-    let index = 0;
+    let index = -1;
     if (position) {
       const midi = openNotes[STRING_COUNT - position.string] + position.fret;
       const span = ranges.find(({ start, end }) => position.fret >= start && position.fret <= end);
@@ -99,7 +99,7 @@ function Fretboard() {
         index = notes.indexOf(midi);
       } else if (seek) return;
     }
-    if (validTempo) void playSequence(notes.slice(Math.max(0, index)).map(noteFrequency), bpm);
+    if (validTempo) void playSequence(scaleRoute(notes, root, positionFilter !== 'all', index).map(noteFrequency), bpm);
   }
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, position: Position) {
@@ -192,7 +192,7 @@ function Fretboard() {
                 onClick={() => playingSequence ? stop() : startScale(picked ? selected : undefined)}>
                 {playingSequence ? 'Stop scale' : 'Play scale'}
               </button>
-              <p id="scale-playback-hint" className="explorer-hint">{validTempo ? 'Lowest to highest, one note per beat.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
+              <p id="scale-playback-hint" className="explorer-hint">{validTempo ? 'Starts on the lowest root or the fret you select. One note per beat.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
             </div>}
           </>}
         </section>
