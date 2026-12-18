@@ -21,7 +21,7 @@ h1, h2, p { margin: 0; }
 .site-width { width: min(1080px, calc(100% - 64px)); margin-inline: auto; }
 .site-header { border-bottom: 1px solid var(--line); }
 .header-content { display: flex; align-items: center; gap: 12px; min-height: 55px; }
-.tool-nav { margin-inline-start: auto; font-size: 13px; }
+.tool-nav { display: flex; gap: 4px; margin-inline-start: auto; font-size: 13px; }
 .tool-nav a { display: inline-block; padding: 7px 3px; color: var(--muted); text-underline-offset: 3px; }
 .tool-nav a:hover { color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.06em; }
@@ -137,6 +137,12 @@ footer a { color: inherit; }
   .string-prefix, .string-hz { display: none; }
   .string-note { font-size: 17px; }
   .string-cell select { padding-inline: 1px; font-size: 11px; }
+}
+
+@media (max-width: 355px) {
+  .header-content { flex-wrap: wrap; gap: 0 8px; padding-top: 5px; }
+  .header-content .account-menu { margin-inline-start: auto; }
+  .tool-nav { order: 1; flex-basis: 100%; margin-inline-start: 0; }
 }
 
 @media (max-width: 325px) {

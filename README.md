@@ -46,6 +46,10 @@ Select **Chords** or **Scales**, then choose one of the 12 roots and a pattern. 
 
 In **Scales**, choose a tempo from 30 to 300 BPM and select **Play scale**. Playback starts at the lowest available root, or at a selected fret that belongs to the scale and shape. It ascends, descends through the available notes in a shape, then returns to the starting pitch. The current fret is highlighted. Every occurrence of the selected CAGED shape is visible, and **Playback span** chooses which one plays. Select another highlighted fret to jump there. Enable **Loop** before playing to repeat without doubling the starting pitch, or select **Stop scale** to end playback.
 
+## Using the metronome
+
+Open **Metronome** or visit `/metronome`. Set 30–300 BPM and choose a time signature from 1–12 beats per bar with a half, quarter, eighth, or sixteenth note as the beat. Start playback to hear one click per beat, with a higher click on the first beat of each bar. Stop playback before changing tempo or meter.
+
 ## Run the backend locally
 
 Use Python 3.12 or later and [uv](https://docs.astral.sh/uv/). From the repository root:
@@ -89,7 +93,7 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include a metronome, timing feedback, and user-uploaded backing tracks.
+- Future practice tools include timing feedback and user-uploaded backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.

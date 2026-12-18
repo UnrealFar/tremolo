@@ -1,0 +1,11 @@
+.metronome { display: grid; gap: 15px; max-width: 620px; }
+.metronome-settings { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(145px, 2fr); align-items: end; gap: 15px; }
+.metronome input { height: 37px; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; color: inherit; background: var(--paper); }
+.meter-settings { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 7px; min-width: 0; margin: 0; border: 0; padding: 0; }
+.meter-settings legend { font-size: 12px; font-weight: 650; padding: 0; margin-bottom: 5px; }
+.beat-display { display: flex; flex-wrap: wrap; gap: 5px; border-radius: 9px; padding: 10px; background: #24201f; color: #e6d8ce; }
+.beat-display span { display: grid; place-items: center; min-width: 29px; min-height: 32px; border: 1px solid #69564e; border-radius: 5px; font: 12px var(--mono); }
+.beat-display span[data-downbeat='true'] { border-color: #f7a28d; }
+.beat-display span[data-current='true'] { color: #24201f; background: #efcfb2; }
+.beat-display span[data-current='true'][data-downbeat='true'] { background: #f7a28d; }
+.metronome-hint { font-size: 13px; color: var(--muted); }
