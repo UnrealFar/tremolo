@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScoreView } from './ScoreView';
 import { newBlock, newSection, readVoicing } from './tabScore';
 import type { BlockKind, Score, Section } from './tabScore';
@@ -10,6 +10,12 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
   const [shape, setShape] = useState('');
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(false);
+  const sectionList = useRef<HTMLDivElement>(null);
+  function toggleSections(open: boolean) {
+    sectionList.current?.querySelectorAll<HTMLDetailsElement>('.score-editor-section').forEach(section => {
+      section.open = open;
+    });
+  }
   const patchSection = (index: number, patch: Partial<Section>) => change({
     ...score, sections: score.sections.map((section, i) => i === index ? { ...section, ...patch } : section),
   });
@@ -43,8 +49,16 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
         <button type="button" onClick={addVoicing}>Save voicing</button></div>
       {error && <p role="status">{error}</p>}
     </details>
-    {score.sections.map((section, si) => <fieldset className="community-stack score-section" key={si}>
-      <legend>Section {si + 1}</legend>
+    <details open>
+    <summary>Sections ({score.sections.length})</summary>
+    <div className="community-actions">
+      <button type="button" onClick={() => toggleSections(true)}>Expand all sections</button>
+      <button type="button" onClick={() => toggleSections(false)}>Collapse all sections</button>
+    </div>
+    <div ref={sectionList} className="community-stack">
+    {score.sections.map((section, si) => <details className="score-section score-editor-section" key={si}>
+      <summary>{section.name || `Section ${si + 1}`} · {section.bpm} BPM · {section.blocks.length} blocks</summary>
+      <div className="community-stack">
       <div className="community-grid">
         <label className="field">Name<input required maxLength={40} value={section.name}
           onChange={event => patchSection(si, { name: event.target.value })} /></label>
@@ -73,6 +87,16 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
             }}>Move up</button>
             <button type="button" onClick={() => patchSection(si, { blocks: section.blocks.filter((_, i) => i !== bi) })}>Remove block</button>
           </div>
+          {block.kind === 'tab' && <details>
+            <summary>Playback timing</summary>
+            <div className="community-actions">
+              <label>Sustain in beats <input type="number" min={0.125} max={8} step={0.125} placeholder="Auto"
+                value={block.sustain_beats ?? ''} onChange={event => update({ sustain_beats: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+              <label>Pitch move in beats <input type="number" min={0.0625} max={4} step={0.0625} placeholder="Auto"
+                value={block.move_beats ?? ''} onChange={event => update({ move_beats: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+            </div>
+            <small>Applies to this block. Pitch move sets the duration of each bend, release, or slide segment.</small>
+          </details>}
           {block.kind !== 'chord' && <textarea aria-label={block.kind + ' text'} className={block.kind === 'tab' ? 'tab-editor' : undefined}
             wrap={block.kind === 'tab' ? 'off' : undefined} rows={block.kind === 'tab' ? 7 : 2}
             value={block.text} onChange={event => update({ text: event.target.value })} />}
@@ -90,7 +114,10 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
         <button type="button" disabled={score.sections.length === 1}
           onClick={() => change({ ...score, sections: score.sections.filter((_, i) => i !== si) })}>Remove section</button>
       </div>
-    </fieldset>)}
+      </div>
+    </details>)}
+    </div>
+    </details>
     <div className="community-actions">
       <button type="button" onClick={() => change({ ...score, sections: [...score.sections, newSection('Verse')] })}>Add section</button>
       <button type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview and play'}</button>

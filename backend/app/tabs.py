@@ -28,6 +28,9 @@ class TabInput(BaseModel):
     body: Annotated[str, StringConstraints(min_length=1, max_length=40000)]
     score: TabScore | None = None
 
+    def database_values(self) -> dict:
+        return {**self.model_dump(exclude={"score"}), "score": self.score.model_dump(exclude_unset=True) if self.score else None}
+
 
 class RatingInput(BaseModel):
     score: Annotated[int, Field(strict=True, ge=1, le=5)]
@@ -90,7 +93,7 @@ async def submit(data: TabInput, user: Editor):
     await take_budget("post-tab", str(user.id), 12, 3600)
     if not data.body.strip():
         raise HTTPException(422, "Enter the tab text")
-    tab = await Tab.create(uploader=user, **data.model_dump())
+    tab = await Tab.create(uploader=user, **data.database_values())
     return {"id": tab.id}
 
 
@@ -103,7 +106,7 @@ async def edit(tab_id: UUID, data: TabInput, user: Editor):
     if not data.body.strip():
         raise HTTPException(422, "Enter the tab text")
     await take_budget("post-tab", str(user.id), 12, 3600)
-    await tab.update_from_dict(data.model_dump()).save()
+    await tab.update_from_dict(data.database_values()).save()
     return await detail(tab.id)
 
 

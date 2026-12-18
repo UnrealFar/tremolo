@@ -23,3 +23,15 @@
 .score-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .score-note { width: 5rem; }
 .score-view h3 { margin: 0; }
+.score-section > summary { cursor: pointer; font-weight: 600; }
+.score-section[open] > summary { margin-bottom: .75rem; }
+.score-reader-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 25%); gap: 1rem; align-items: start; }
+.score-reader-main, .score-reader-reference { min-width: 0; }
+.score-chord-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem .5rem; }
+.score-chord-line strong { display: block; }
+.score-voicing { display: grid; grid-template-columns: minmax(3rem, auto) minmax(0, 1fr); gap: .5rem; margin-top: .5rem; }
+.score-voicing dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .score-reader-layout { grid-template-columns: minmax(0, 1fr); }
+  .score-reader-reference { grid-row: 1; }
+}

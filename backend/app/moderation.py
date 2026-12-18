@@ -46,7 +46,7 @@ async def force_update(tab_id: UUID, data: TabInput):
     tab = await find_tab(tab_id)
     if not data.body.strip():
         raise HTTPException(422, "Enter the tab text")
-    await tab.update_from_dict(data.model_dump()).save()
+    await tab.update_from_dict(data.database_values()).save()
     return await detail(tab.id)
 
 

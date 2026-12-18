@@ -1,5 +1,5 @@
 export type BlockKind = 'chord' | 'lyric' | 'tab' | 'instruction' | 'legend' | 'pattern';
-export type Block = { kind: BlockKind; text: string; chord: string; beats: number };
+export type Block = { kind: BlockKind; text: string; chord: string; beats: number; sustain_beats?: number | null; move_beats?: number | null };
 export type Section = { name: string; bpm: number; pattern: string; blocks: Block[] };
 export type Score = { version: 1; tuning: string[]; capo: number; key: string; voicings: Record<string, (number | null)[]>; sections: Section[] };
 
@@ -68,6 +68,13 @@ export function readVoicing(text: string): (number | null)[] | undefined {
   return digits.map(value => value.toLowerCase() === 'x' ? null : Number(value));
 }
 
+export function chordDefinition(text: string) {
+  const match = /^(\S+)\s+(\S+)(.*)$/.exec(clean(text).trim());
+  if (!match || !chordName.test(match[1])) return;
+  const frets = readVoicing(match[2]);
+  if (frets) return { label: match[1], frets, note: match[3].trim() };
+}
+
 export function parseScore(raw: string): Score {
   const score: Score = { version: 1, tuning: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'],
     capo: 0, key: '', voicings: {}, sections: [newSection('Notes')] };
@@ -106,10 +113,9 @@ export function parseScore(raw: string): Score {
     if (/^\s*\|?\s*\S{1,8}\s*(?:=|\s)\s*(?:slide|hammer|pull|bend|release|vibrato|tremolo|whammy|downpick|alternate|sweep|tap|mute|harmonic)/i.test(line)) {
       section.blocks.push(newBlock('legend', original)); continue;
     }
-    const definition = /^(\S+)\s+(\S+)(?:\s|$)/.exec(line);
-    const frets = definition && chordName.test(definition[1]) && readVoicing(definition[2]);
-    if (definition && frets) {
-      score.voicings[definition[1]] = frets;
+    const definition = chordDefinition(line);
+    if (definition) {
+      score.voicings[definition.label] = definition.frets;
       section.blocks.push(newBlock('instruction', original));
       continue;
     }
@@ -207,7 +213,7 @@ export function techniqueLegend(blocks: Block[], base = techniques) {
 }
 
 export function tabPlucks(line: string, legend = techniques) {
-  const plucks: { column: number; fret: number; moves: number[] }[] = [];
+  const plucks: { column: number; fret: number; moves: number[]; moveColumns: number[] }[] = [];
   let previous: typeof plucks[number] | undefined;
   let end = 0;
   for (const match of line.matchAll(/\d{1,2}/g)) {
@@ -216,8 +222,9 @@ export function tabPlucks(line: string, legend = techniques) {
     const meaning = Object.hasOwn(legend, symbol) ? legend[symbol] : '';
     if (previous && /bend|release|slide/i.test(meaning)) {
       previous.moves.push(fret - previous.fret);
+      previous.moveColumns.push(match.index - previous.column);
     } else {
-      previous = { column: match.index, fret, moves: [] };
+      previous = { column: match.index, fret, moves: [], moveColumns: [] };
       plucks.push(previous);
     }
     end = match.index + match[0].length;
