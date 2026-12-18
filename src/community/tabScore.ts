@@ -9,7 +9,47 @@ const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 const flatNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const chordName = /^[A-G][#b]?(?:(?:maj|min|sus|add|dim|aug|omit|no|m|M|°|ø|\+|-|[0-9#b])+)?(?:\/[A-G][#b]?)?\*?$/;
 const clean = (text: string) => text.replace(/\*\*/g, '').replace(/\\\*/g, '*');
-const tabRow = /^\s*[A-Ga-g]?[#b]?\s*\|(?=.*[-\d])/;
+const tabCells = String.raw`[-0-9OhHpPbBrRsStTxXvV~^/\\().<>{} \t]+`;
+const tabRow = new RegExp(String.raw`(?<![^\s|])[A-Ga-g][#b]?[ \t]*\|(?:(?![ \t]*[A-Ga-g][#b]?[ \t]*\|)${tabCells}\|)+`, 'g');
+const sectionMarkers = /(\[(?:intro|verse|chorus|bridge|interlude|(?:guitar\s+)?solo|end solo|outro|instrumental|refrain|pre-chorus)\b[^\]\r\n]{0,32}\])/gi;
+
+function importLines(raw: string) {
+  const input = raw.replace(/(\]\([^\r\n)]*\))(?=Capo\s*:)/gi, '$1\n')
+    .replace(/^([ \t]*Capo:[ \t]*No capo)[ \t]+(?=\S)/gim, '$1\n');
+  const lines: string[] = [];
+  const addProse = (text: string) => {
+    lines.push(...text.replace(sectionMarkers, '\n$1\n')
+      .replace(/(?<=\s)\|(?=\s+\S{1,8}\s{2,}\S)/g, '\n|')
+      .split(/\r?\n/));
+  };
+  let end = 0;
+  let rows = 0;
+  for (const match of input.matchAll(tabRow)) {
+    const gap = input.slice(end, match.index);
+    if (gap.replace(/[\\\s]/g, '').length || /\r?\n[ \t]*\r?\n/.test(gap)) {
+      addProse(gap);
+      rows = 0;
+    }
+    if (rows === 6) { lines.push(''); rows = 0; }
+    lines.push(match[0]);
+    rows++;
+    end = match.index + match[0].length;
+  }
+  addProse(input.slice(end));
+  return lines;
+}
+
+function tuningNotes(value: string) {
+  const pitches = (value.match(/^\[([^\]]+)\]/)?.[1] ?? value).trim().split(/[\s,]+/);
+  if (pitches.length !== 6 || pitches.some(note => !/^[A-G][#b]?[0-8]?$/.test(note))) return;
+  return pitches.map((note, string) => {
+    if (/\d$/.test(note)) return note;
+    const expected = [40, 45, 50, 55, 59, 64][string];
+    const nearest = expected + mod12(pitch(note) - expected + 6) - 6;
+    const accidental = note[1] === '#' ? 1 : note[1] === 'b' ? -1 : 0;
+    return note + (Math.floor((nearest - accidental) / 12) - 1);
+  });
+}
 export const mod12 = (value: number) => ((value % 12) + 12) % 12;
 
 function pitch(note: string) {
@@ -32,9 +72,18 @@ export function parseScore(raw: string): Score {
   const score: Score = { version: 1, tuning: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'],
     capo: 0, key: '', voicings: {}, sections: [newSection('Notes')] };
   let section = score.sections[0];
-  for (const original of raw.split(/\r?\n/)) {
+  let precedingTab = false;
+  for (const original of importLines(raw)) {
     const line = clean(original).trim();
-    if (!line) continue;
+    if (!line) { precedingTab = false; continue; }
+    if (/^[A-Ga-g][#b]?\s*\|/.test(line) && line.endsWith('|')) {
+      const previous = section.blocks.at(-1);
+      if (precedingTab && previous?.kind === 'tab') previous.text += '\n' + original;
+      else section.blocks.push(newBlock('tab', original));
+      precedingTab = true;
+      continue;
+    }
+    precedingTab = false;
     const heading = /^\[([^\]]{1,40})\]$/.exec(line);
     if (heading) {
       const defaults = score.sections[0];
@@ -45,19 +94,13 @@ export function parseScore(raw: string): Score {
     const metadata = /^(tuning|capo|key|tempo|bpm|strumming(?: pattern)?|fingerpicking)\s*:\s*(.+)$/i.exec(line);
     if (metadata) {
       const [, key, value] = metadata;
-      const notes = value.split(/[\s,]+/);
-      if (/^tuning$/i.test(key) && notes.length === 6 && notes.every(note => /^[A-G][#b]?[0-8]$/.test(note))) score.tuning = notes;
+      const notes = /^tuning$/i.test(key) ? tuningNotes(value) : undefined;
+      if (notes) score.tuning = notes;
       if (/^capo$/i.test(key) && /^\d{1,2}$/.test(value) && Number(value) <= 24) score.capo = Number(value);
       if (/^key$/i.test(key) && /^[A-G][#b]?(?:m| major| minor)?$/.test(value)) score.key = value;
       if (/^(tempo|bpm)$/i.test(key) && Number(value) >= 30 && Number(value) <= 300) section.bpm = Number(value);
       if (/^(strumming|fingerpicking)/i.test(key) && /^[DUx1-6 -]{1,64}$/.test(value)) section.pattern = value;
       section.blocks.push(newBlock(/^(strumming|fingerpicking)/i.test(key) ? 'pattern' : 'instruction', original));
-      continue;
-    }
-    if (tabRow.test(original)) {
-      const previous = section.blocks.at(-1);
-      if (previous?.kind === 'tab') previous.text += '\n' + original;
-      else section.blocks.push(newBlock('tab', original));
       continue;
     }
     if (/^\s*\|?\s*\S{1,8}\s*(?:=|\s)\s*(?:slide|hammer|pull|bend|release|vibrato|tremolo|whammy|downpick|alternate|sweep|tap|mute|harmonic)/i.test(line)) {
@@ -83,6 +126,7 @@ export function parseScore(raw: string): Score {
     }
   }
   if (score.sections.length > 1 && !score.sections[0].blocks.length) score.sections.shift();
+  else if (score.sections[0].blocks.some(block => block.kind === 'tab')) score.sections[0].name = 'Intro';
   return score;
 }
 

@@ -28,9 +28,17 @@ export function TabForm({ tab, action, busy, submit }: {
       <label className="field">Tab author credit<input name="author_credit" defaultValue={tab?.author_credit} maxLength={160} required /></label>
       <label className="field">Source or original location<input name="source" defaultValue={tab?.source} maxLength={500} required /></label>
     </div>
-    <details open={!score || undefined}>
-      <summary>Original text and import</summary>
-      <label className="field">Plain-text tab<textarea className="tab-editor" rows={10} value={body}
+    <details open={!tab || !score || undefined}>
+      <summary>Paste or import a tab</summary>
+      <label className="field">Original tab text<textarea className="tab-editor" rows={10} value={body}
+        wrap="off" onPaste={event => {
+          if (body || score?.sections.some(section => section.blocks.length)) return;
+          const pasted = event.clipboardData.getData('text');
+          if (!pasted.trim() || pasted.length > 40000) return;
+          event.preventDefault();
+          setBody(pasted);
+          setScore(parseScore(pasted));
+        }}
         onChange={event => setBody(event.target.value)} maxLength={40000} required={!score} spellCheck={false} /></label>
       <button type="button" disabled={!body.trim()} onClick={() => {
         if (score?.sections.some(section => section.blocks.length) && !importPending) { setImportPending(true); return; }

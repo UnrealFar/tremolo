@@ -74,11 +74,14 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
             <button type="button" onClick={() => patchSection(si, { blocks: section.blocks.filter((_, i) => i !== bi) })}>Remove block</button>
           </div>
           {block.kind !== 'chord' && <textarea aria-label={block.kind + ' text'} className={block.kind === 'tab' ? 'tab-editor' : undefined}
+            wrap={block.kind === 'tab' ? 'off' : undefined} rows={block.kind === 'tab' ? 7 : 2}
             value={block.text} onChange={event => update({ text: event.target.value })} />}
         </div>;
       })}
       <div className="community-actions">
         <button type="button" onClick={() => patchSection(si, { blocks: [...section.blocks, newBlock('lyric')] })}>Add block</button>
+        <button type="button" onClick={() => patchSection(si, { blocks: [...section.blocks,
+          newBlock('tab', 'e|----------------|\nB|----------------|\nG|----------------|\nD|----------------|\nA|----------------|\nE|----------------|')] })}>Add tablature</button>
         <button type="button" disabled={!si} onClick={() => {
           const sections = [...score.sections];
           [sections[si - 1], sections[si]] = [sections[si], sections[si - 1]];
