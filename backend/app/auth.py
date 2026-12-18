@@ -28,7 +28,7 @@ CALLBACK_PATH = "/api/auth"
 
 class OAuthStart(BaseModel):
     intent: Literal["sign-in", "link"] = "sign-in"
-    return_to: Literal["/", "/backing-tracks"] = "/"
+    return_to: Literal["/", "/backing-tracks", "/timing"] = "/"
 
 
 async def profile_response(user: User) -> dict:
@@ -75,7 +75,7 @@ async def oauth_start(provider: Provider, body: OAuthStart, request: Request, re
 
 
 def finish(result: str, return_to: str = "/") -> RedirectResponse:
-    path = "/backing-tracks" if return_to == "/backing-tracks" else "/"
+    path = return_to if return_to in ("/backing-tracks", "/timing") else "/"
     response = RedirectResponse(f"{settings.app_origin}{path}?auth={result}", status_code=303)
     response.delete_cookie(FLOW_COOKIE, path=CALLBACK_PATH)
     response.headers["Referrer-Policy"] = "no-referrer"

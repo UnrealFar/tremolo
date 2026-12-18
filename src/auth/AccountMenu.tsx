@@ -60,7 +60,7 @@ function initialResult() {
 
 export const SIGNED_OUT = 'tremolo-signed-out';
 
-export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' }) {
+export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' | '/timing' }) {
   const [result] = useState(initialResult);
   const [open, setOpen] = useState(result !== null);
   const [status, setStatus] = useState<SessionStatus | null>(null);

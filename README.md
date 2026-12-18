@@ -97,7 +97,11 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include timing feedback and sharing backing tracks.
+- Future practice tools include sharing backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.
+
+## Timing practice
+
+Open **Timing** from the homepage and sign in with a free account. Play against the 4/4 click to see the time between each pick and the nearest beat. A pick within 25 ms counts as on beat. Audio processing stays in the browser. Use headphones to keep the click out of the microphone and adjust latency correction if readings are consistently offset.
