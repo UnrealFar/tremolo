@@ -149,7 +149,7 @@ function Fretboard() {
             </ul>
             {isScale && <div className="scale-playback">
               {activeRange && <div className="field">
-                <label htmlFor="scale-frets">Fret span</label>
+                <label htmlFor="scale-frets">Playback span</label>
                 <select id="scale-frets" value={activeRange.start} onChange={(event) => { if (playingSequence) stop(); setRangeStart(Number(event.target.value)); }}>
                   {ranges.map(({ start, end }) => <option key={start} value={start}>{start}–{end}</option>)}
                 </select>
@@ -207,8 +207,7 @@ function Fretboard() {
                       const tone = tonesByPitch.get(pitchClass(midi));
                       const name = tone?.name ?? noteParts(midi).name;
                       const active = string === selected.string && fret === selected.fret;
-                      const inPosition = activeRange ? fret >= activeRange.start && fret <= activeRange.end
-                        : positionFilter === 'all' || inCagedPosition(fret, root, positionFilter, openNotes);
+                      const inPosition = positionFilter === 'all' || inCagedPosition(fret, root, positionFilter, openNotes);
                       const match = exploring ? Boolean(tone && inPosition)
                         : showMatches && name === selectedName;
                       const isRoot = match && tone?.pitch === root;
