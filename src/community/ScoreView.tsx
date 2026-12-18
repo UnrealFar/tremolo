@@ -28,11 +28,14 @@ function arrange(score: Score, steps: number, only?: number) {
           for (const [index, pluck] of plucks.entries()) {
             const notes = columns.get(pluck.column) ?? [];
             const next = plucks[index + 1]?.column ?? width;
-            const moves = pluck.moves.map((semitones, step) => ({
-              semitones,
-              time: block.move_beats == null ? Math.max(0.07 * (step + 1), pluck.moveColumns[step] * columnTime)
-                : block.move_beats * beat * (step + 1),
-            }));
+            let elapsed = 0;
+            let previousPitch = 0;
+            const moves = pluck.moves.map((semitones, step) => {
+              const beats = (semitones < previousPitch ? block.down_move_beats : null) ?? block.move_beats;
+              elapsed = beats == null ? Math.max(elapsed + 0.07, pluck.moveColumns[step] * columnTime) : elapsed + beats * beat;
+              previousPitch = semitones;
+              return { semitones, time: elapsed };
+            });
             const sustain = block.sustain_beats == null ? Math.max(beat / 2, (next - pluck.column) * columnTime) : block.sustain_beats * beat;
             notes.push({ pitch: midi(score.tuning[5 - row]) + pluck.fret + score.capo, moves,
               duration: Math.max(0.08, Math.min(4, sustain), (moves.at(-1)?.time ?? 0) + 0.12) });
@@ -50,7 +53,7 @@ function arrange(score: Score, steps: number, only?: number) {
           const symbol = strikes[step % strikes.length];
           const sounding = symbol === 'x' ? [] : /[1-6]/.test(symbol) ? [notes[6 - Number(symbol)]]
             : symbol === 'U' ? [...notes].reverse() : notes;
-          hits.push({ offset: offset + step * subdivision, duration: Math.min(0.9, subdivision * 1.8),
+          hits.push({ offset: offset + step * subdivision, duration: Math.max(0.04, Math.min(0.9, subdivision * 1.8)),
             block: id, notes: sounding.filter((note): note is number => typeof note === 'number').map(pitch => ({ pitch })) });
         }
       } else return;

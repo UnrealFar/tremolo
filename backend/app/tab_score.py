@@ -13,6 +13,7 @@ class Block(BaseModel):
     beats: float = Field(default=4, ge=0.25, le=32)
     sustain_beats: float | None = Field(default=None, ge=0.125, le=8)
     move_beats: float | None = Field(default=None, ge=0.0625, le=4)
+    down_move_beats: float | None = Field(default=None, ge=0.0625, le=4)
 
 
 class Section(BaseModel):

@@ -1,5 +1,8 @@
 export type BlockKind = 'chord' | 'lyric' | 'tab' | 'instruction' | 'legend' | 'pattern';
-export type Block = { kind: BlockKind; text: string; chord: string; beats: number; sustain_beats?: number | null; move_beats?: number | null };
+export type Block = {
+  kind: BlockKind; text: string; chord: string; beats: number;
+  sustain_beats?: number | null; move_beats?: number | null; down_move_beats?: number | null;
+};
 export type Section = { name: string; bpm: number; pattern: string; blocks: Block[] };
 export type Score = { version: 1; tuning: string[]; capo: number; key: string; voicings: Record<string, (number | null)[]>; sections: Section[] };
 

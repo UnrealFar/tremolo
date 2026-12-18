@@ -94,8 +94,10 @@ export function ScoreEditor({ score, change }: { score: Score; change: (score: S
                 value={block.sustain_beats ?? ''} onChange={event => update({ sustain_beats: event.target.value === '' ? null : Number(event.target.value) })} /></label>
               <label>Pitch move in beats <input type="number" min={0.0625} max={4} step={0.0625} placeholder="Auto"
                 value={block.move_beats ?? ''} onChange={event => update({ move_beats: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+              <label>Downward move in beats <input type="number" min={0.0625} max={4} step={0.0625} placeholder="Same as pitch move"
+                value={block.down_move_beats ?? ''} onChange={event => update({ down_move_beats: event.target.value === '' ? null : Number(event.target.value) })} /></label>
             </div>
-            <small>Applies to this block. Pitch move sets the duration of each bend, release, or slide segment.</small>
+            <small>Applies to this block. Set a separate downward duration for releases and descending slides.</small>
           </details>}
           {block.kind !== 'chord' && <textarea aria-label={block.kind + ' text'} className={block.kind === 'tab' ? 'tab-editor' : undefined}
             wrap={block.kind === 'tab' ? 'off' : undefined} rows={block.kind === 'tab' ? 7 : 2}

@@ -75,7 +75,7 @@ class AuthTests(IsolatedAsyncioTestCase):
                      voicings={'E*': [None, None, None, 13, 0, 0]},
                      sections=[dict(name='Intro', bpm=95, pattern='1U', blocks=[
                          dict(kind='lyric', text='Example', chord='E*', beats=2),
-                         dict(kind='tab', text='e|--5b7r5--|', chord='', beats=4, sustain_beats=2, move_beats=0.5),
+                         dict(kind='tab', text='e|--5b7r5--|', chord='', beats=4, sustain_beats=2, move_beats=0.5, down_move_beats=0.25),
                      ])])
         edited = await self.client.put(f'/api/tabs/{tab_id}', json={**data, 'score': score})
         self.assertEqual(edited.status_code, 200, edited.text)
