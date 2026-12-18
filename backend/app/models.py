@@ -101,7 +101,7 @@ class UserRestriction(Model):
 
     class Meta:
         table = "user_restrictions"
-        indexes = (("user", "action", "lifted_at"),)
+        indexes = (("user_id", "action", "lifted_at"),)
 
 
 class RateLimitBucket(Model):

@@ -66,7 +66,7 @@ class Migration(migrations.Migration):
                 ('expires_at', fields.DatetimeField(null=True, auto_now=False, auto_now_add=False)),
                 ('lifted_at', fields.DatetimeField(null=True, auto_now=False, auto_now_add=False)),
             ],
-            options={'table': 'user_restrictions', 'app': 'models', 'indexes': [Index(fields=['user', 'action', 'lifted_at'])], 'pk_attr': 'id'},
+            options={'table': 'user_restrictions', 'app': 'models', 'indexes': [Index(fields=['user_id', 'action', 'lifted_at'])], 'pk_attr': 'id'},
             bases=['Model'],
         ),
     ]
