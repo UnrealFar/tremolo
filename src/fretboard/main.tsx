@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SiteHeader } from '../SiteHeader';
@@ -72,6 +72,19 @@ function Fretboard() {
   const highlighted = playingMidi === null || playingString < 0 || selectedIsPlaying ? selected : {
     string: STRING_COUNT - playingString, fret: playingMidi - openNotes[playingString],
   };
+  const playbackFretId = playingMidi === null ? null : fretId(highlighted);
+
+  useEffect(() => {
+    if (!playbackFretId) return;
+    const cell = document.getElementById(playbackFretId);
+    const scroller = cell?.closest<HTMLElement>('.fretboard-scroll');
+    if (!cell || !scroller) return;
+    const { left, right } = cell.getBoundingClientRect();
+    const viewport = scroller.getBoundingClientRect();
+    const stickyEdge = scroller.querySelector('thead th')?.getBoundingClientRect().right ?? viewport.left;
+    if (left < stickyEdge) scroller.scrollLeft -= stickyEdge - left;
+    else if (right > viewport.right) scroller.scrollLeft += right - viewport.right;
+  }, [playbackFretId]);
 
   function resetScalePosition() {
     if (playingSequence) stop();
