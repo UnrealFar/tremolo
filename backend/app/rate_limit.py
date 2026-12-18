@@ -40,7 +40,7 @@ async def take_budget(group: str, identifier: str, limit: int, period: int) -> N
     db = connections.get("default")
     args = "$1, 1, $2" if db.capabilities.dialect == "postgres" else "?, 1, ?"
     cap = "$3" if db.capabilities.dialect == "postgres" else "?"
-    _, rows = await db.execute_query(
+    rows = await db.execute_query_dict(
         f"INSERT INTO rate_limit_buckets (key, hits, expires) VALUES ({args}) "
         f"ON CONFLICT (key) DO UPDATE SET hits = rate_limit_buckets.hits + 1 "
         f"WHERE rate_limit_buckets.hits < {cap} RETURNING hits",
