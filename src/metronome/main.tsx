@@ -72,7 +72,7 @@ function Metronome() {
       if (active.current !== session) return;
       const startTime = context.currentTime + 0.04;
       const interval = clickInterval(bpm, denominator);
-      session.cancel = startBeatClock(context, startTime, interval, (index, time) => clickBeat(context, time, clickKind(index % numerator, denominator)));
+      session.cancel = startBeatClock(context, startTime, interval, (index, time) => clickBeat(context, time, clickKind(index % numerator, denominator, numerator)));
       let shown = -1;
       function display() {
         if (active.current !== session) return;
@@ -115,12 +115,12 @@ function Metronome() {
             </fieldset>
           </div>
           <div className="beat-display" aria-hidden="true">
-            {Array.from({ length: numerator }, (_, index) => <span key={index} data-current={beat === index} data-kind={clickKind(index, denominator)}>{index + 1}</span>)}
+            {Array.from({ length: numerator }, (_, index) => <span key={index} data-current={beat === index} data-kind={clickKind(index, denominator, numerator)}>{index + 1}</span>)}
           </div>
           <button type="button" className="listen-button" disabled={!running && !validTempo} onClick={() => running ? stop() : void start()}>
             {running ? 'Stop metronome' : 'Start metronome'}
           </button>
-          <p className="metronome-hint">{validTempo ? 'The first click is accented. Eighth- and sixteenth-note subdivisions between quarter pulses are lighter.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
+          <p className="metronome-hint">{validTempo ? 'The first click is accented. Subdivisions are lighter, with triplet groups in compound meters such as 6/8.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
           {error && <p className="input-error" role="alert">{error}</p>}
         </section>
         <footer><span>Tremolo</span><nav aria-label="Legal"><a href="/tos">Terms of Service</a><a href="/privacy-policy">Privacy Policy</a></nav></footer>
