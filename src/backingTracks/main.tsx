@@ -8,14 +8,6 @@ import './backingTracks.css';
 
 function BackingTracks() {
   const { access, retry } = useToolAccess();
-
-  return () => {
-      revision++;
-      window.removeEventListener('focus', check);
-      window.removeEventListener(SIGNED_OUT, signOut);
-    };
-  }, []);
-
   return (
     <>
       <SiteHeader tool="backing-tracks" />

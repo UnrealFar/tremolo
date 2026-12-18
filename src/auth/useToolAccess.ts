@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { loadStatus, SIGNED_OUT } from './AccountMenu';
 
 export function useToolAccess() {
-  const [retryCount, setRetryCount] = useState(0);
   const [access, setAccess] = useState<'checking' | 'guest' | 'allowed' | 'unavailable'>('checking');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let revision = 0;
     async function check() {
@@ -11,16 +11,12 @@ export function useToolAccess() {
       try {
         const status = await loadStatus();
         if (version !== revision) return;
-        if (!status.user) {
-          setAccess('guest');
-          return;
-        }
-        // The profile route checks the current account against the free access level.
-        const response = await fetch('/api/auth/profile', { signal: AbortSignal.timeout(6000) });
+        if (!status.user) { setAccess('guest'); return; }
+        const response = await fetch('/api/auth/profile', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (version !== revision) return;
         if (response.ok) setAccess('allowed');
-        else if ([401, 403].includes(response.status)) setAccess('guest');
-        else throw new Error('Session service temporarily unavailable');
+        else if (response.status === 401 || response.status === 403) setAccess('guest');
+        else throw new Error('Account service temporarily unavailable');
       } catch {
         if (version === revision) setAccess((previous) => previous === 'allowed' ? previous : 'unavailable');
       }
@@ -33,5 +29,12 @@ export function useToolAccess() {
     window.addEventListener('focus', check);
     window.addEventListener('online', check);
     window.addEventListener(SIGNED_OUT, signOut);
-    return { access, retry: () => setRetryCount((count) => count + 1) };
+    return () => {
+      revision++;
+      window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
+      window.removeEventListener(SIGNED_OUT, signOut);
+    };
+  }, [attempt]);
+  return { access, retry: () => setAttempt((count) => count + 1) };
 }
