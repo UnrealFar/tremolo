@@ -108,7 +108,9 @@ Open **Timing** from the homepage and sign in with a free account. Play against 
 
 ## Tabs, account settings, and moderation
 
-Guests can search `/tabs` by song and artist. Multiple submissions may share a song. Results rank by average rating and then rating count. Signed-in users can post plain text with author and source credit, rate other users’ tabs from 1 to 5, and send reports with a reason. Each account can update its rating and submit one report per tab.
+Guests can search `/tabs` by song and artist. Multiple submissions may share a song. Results rank by average rating and then rating count. Signed-in users can rate other users’ tabs from 1 to 5 and send reports with a reason. Members at level 2 or above can post and edit their own tabs. Administrators can post and edit any tab.
+
+New arrangements use a versioned JSON score with tuning, capo, key, custom voicings, sections, and ordered blocks. Paste text into the importer and review the result before publishing. Use `[Intro]` for a heading on its own line, space-separated chords for a chord line, and inline `[Am]lyric` for lyrics attached to chords. Each section has a BPM and a pattern repeated each beat. Use D and U for strums, x for rests, or digits 1–6 to pick strings from high to low. The player uses synthesized guitar and estimates timing from columns in fingered tablature. Transpose changes chord labels and key, while supplied voicings and fingered tabs keep their original pitches. Existing plain-text tabs stay readable.
 
 Use `/settings` to change your username, upload a profile picture, choose a theme, or manage the sign-in providers enabled for your account. New usernames use a provider-derived name plus a random suffix. Existing accounts can change theirs in Settings. The browser compresses pictures, and the API accepts re-encoded JPEGs up to 150 KB. One sign-in connection must remain attached.
 

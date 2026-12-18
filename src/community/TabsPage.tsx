@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, message, send, useCommunitySession } from './api';
 import { TabForm } from './TabForm';
 import type { TabInput } from './TabForm';
+import { ScoreView } from './ScoreView';
 
 type TabSummary = Omit<TabInput, 'body'> & { id: string; uploader: string; rating: number; rating_count: number };
 type TabDetail = TabSummary & TabInput & { uploader_id: string; uploader_avatar: string | null };
@@ -22,6 +23,8 @@ export function TabsPage() {
   const [tab, setTab] = useState<TabDetail>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const level = session?.access_level ?? 0;
+  const canEdit = level === -1 || level >= 2;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,14 +63,14 @@ export function TabsPage() {
           {result.has_more && page < 1000 && <a href={pageLink(page + 1)}>Next</a>}
         </nav>}
       </section>}
-      {session?.user ? <details className="panel community-item">
+      {canEdit ? <details className="panel community-item">
         <summary>Post a tab</summary>
         <p>Share tabs you wrote or have permission to publish, and credit the author and source.</p>
         <TabForm action="Publish tab" busy={busy} submit={(data) => void act(async () => {
           const posted = await send<{ id: string }>('/api/tabs', 'POST', data);
           window.location.assign(`/tabs?id=${posted.id}`);
         })} />
-      </details> : <p className="community-muted">Sign in to post, rate, or report tabs.</p>}
+      </details> : <p className="community-muted">{session?.user ? 'Posting tabs requires access level 2 or higher.' : 'Sign in to rate or report tabs.'}</p>}
     </>}
     {id && <a href="/tabs">Back to tabs</a>}
     {tab && <article className="panel community-item">
@@ -79,7 +82,17 @@ export function TabsPage() {
       <p>Tab author: {tab.author_credit}</p>
       <p>Source: {tab.source}</p>
       <Rating tab={tab} />
-      <pre className="tab-text" aria-label="Tab transcription">{tab.body}</pre>
+      {tab.score ? <>
+        <ScoreView score={tab.score} />
+        <details><summary>Original text</summary><pre className="tab-text">{tab.body}</pre></details>
+      </> : <pre className="tab-text" aria-label="Tab transcription">{tab.body}</pre>}
+      {canEdit && (level === -1 || session?.user?.id === tab.uploader_id) && <details>
+        <summary>Edit tab</summary>
+        <TabForm key={tab.id} tab={tab} action="Save tab" busy={busy} submit={data => void act(async () => {
+          setTab(await send<TabDetail>(`/api/tabs/${tab.id}`, 'PUT', data));
+          setNotice('Tab updated.');
+        })} />
+      </details>}
       {session?.user && <div className="community-grid">
         {session.user.id !== tab.uploader_id && <form className="community-form" onSubmit={(event) => {
           event.preventDefault();

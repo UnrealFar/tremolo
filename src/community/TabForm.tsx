@@ -1,15 +1,24 @@
+import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ScoreEditor } from './ScoreEditor';
+import { parseScore } from './tabScore';
+import type { Score } from './tabScore';
 
-export type TabInput = { title: string; artist: string; author_credit: string; source: string; body: string };
+export type TabInput = { title: string; artist: string; author_credit: string; source: string; body: string; score?: Score | null };
 
 export function TabForm({ tab, action, busy, submit }: {
   tab?: TabInput; action: string; busy: boolean; submit: (data: TabInput) => void;
 }) {
+  const [body, setBody] = useState(tab?.body ?? '');
+  const [score, setScore] = useState<Score | undefined>(tab?.score ?? (tab ? undefined : parseScore('')));
+  const [importPending, setImportPending] = useState(false);
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const rendered = score?.sections.map(section => [`[${section.name}]`,
+      ...section.blocks.map(block => [block.chord, block.text].filter(Boolean).join(' '))].join('\n')).join('\n\n') ?? '';
     submit({ title: String(fields.get('title')), artist: String(fields.get('artist')),
-      author_credit: String(fields.get('author_credit')), source: String(fields.get('source')), body: String(fields.get('body')) });
+      author_credit: String(fields.get('author_credit')), source: String(fields.get('source')), body: body.trim() ? body : rendered.slice(0, 40000), score });
   }
 
   return <form className="community-form" onSubmit={onSubmit}>
@@ -19,7 +28,17 @@ export function TabForm({ tab, action, busy, submit }: {
       <label className="field">Tab author credit<input name="author_credit" defaultValue={tab?.author_credit} maxLength={160} required /></label>
       <label className="field">Source or original location<input name="source" defaultValue={tab?.source} maxLength={500} required /></label>
     </div>
-    <label className="field">Plain-text tab<textarea name="body" className="tab-editor" rows={13} defaultValue={tab?.body} maxLength={40000} required spellCheck={false} /></label>
+    <details open={!score || undefined}>
+      <summary>Original text and import</summary>
+      <label className="field">Plain-text tab<textarea className="tab-editor" rows={10} value={body}
+        onChange={event => setBody(event.target.value)} maxLength={40000} required={!score} spellCheck={false} /></label>
+      <button type="button" disabled={!body.trim()} onClick={() => {
+        if (score?.sections.some(section => section.blocks.length) && !importPending) { setImportPending(true); return; }
+        setScore(parseScore(body)); setImportPending(false);
+      }}>{importPending ? 'Replace structured blocks with imported text' : 'Import text into editor'}</button>
+      {importPending && <button type="button" onClick={() => setImportPending(false)}>Cancel import</button>}
+    </details>
+    {score && <ScoreEditor score={score} change={setScore} />}
     <button type="submit" disabled={busy}>{action}</button>
   </form>;
 }
