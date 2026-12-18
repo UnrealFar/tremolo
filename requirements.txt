@@ -40,6 +40,8 @@ iso8601==2.1.0 ; python_full_version < '4'
     # via tortoise-orm
 opentelemetry-api==1.46.1
     # via fastapi
+pillow==13.0.0
+    # via tremolo-backend
 pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
     # via cffi
 pydantic==2.14.4

@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import re
 from datetime import UTC, datetime
 from secrets import compare_digest, token_urlsafe
 from typing import Annotated, Literal
@@ -16,6 +17,7 @@ from tortoise.transactions import in_transaction
 from app.config import settings
 from app.models import FREE_LEVEL, GUEST_LEVEL, AuthSession, OAuthIdentity, User
 from app.oauth import PROVIDERS, Provider, ProviderProfile, authorization_url, fetch_profile, provider_ready
+from app.restrictions import active_restrictions
 from app.sessions import (
     FLOW_COOKIE, FLOW_TTL, REFRESH_COOKIE, REFRESH_TTL, active_sessions, auth_ready, check_origin,
     clear_session, current_session, decode, encode, issue_session, read_session_token, require_configured,
@@ -28,7 +30,7 @@ CALLBACK_PATH = "/api/auth"
 
 class OAuthStart(BaseModel):
     intent: Literal["sign-in", "link"] = "sign-in"
-    return_to: Literal["/", "/backing-tracks", "/timing"] = "/"
+    return_to: Literal["/", "/backing-tracks", "/timing", "/tabs", "/settings", "/admin"] = "/"
 
 
 async def profile_response(user: User) -> dict:
@@ -75,7 +77,7 @@ async def oauth_start(provider: Provider, body: OAuthStart, request: Request, re
 
 
 def finish(result: str, return_to: str = "/") -> RedirectResponse:
-    path = return_to if return_to in ("/backing-tracks", "/timing") else "/"
+    path = return_to if return_to in ("/backing-tracks", "/timing", "/tabs", "/settings", "/admin") else "/"
     response = RedirectResponse(f"{settings.app_origin}{path}?auth={result}", status_code=303)
     response.delete_cookie(FLOW_COOKIE, path=CALLBACK_PATH)
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -89,7 +91,9 @@ async def account_for(provider: Provider, external: ProviderProfile) -> User:
         return identity.user
     try:
         async with in_transaction() as transaction:
-            user = await User.create(username=f"u-{uuid4().hex}", display_name=external.display_name,
+            local_name = external.email.partition("@")[0] if external.email else external.display_name
+            stem = re.sub(r"[^a-z0-9]+", "-", local_name.lower()).strip("-")[:23].rstrip("-") or "guitarist"
+            user = await User.create(username=f"{stem}-{uuid4().hex[:12]}", display_name=external.display_name,
                                      email=external.email, avatar=external.avatar, using_db=transaction)
             await OAuthIdentity.create(user=user, provider=provider, provider_user_id=external.subject,
                                        provider_email=external.email, using_db=transaction)
@@ -138,6 +142,8 @@ async def oauth_callback(provider: Provider, request: Request, state: str = "", 
         return finish("linked", return_to)
 
     user = await account_for(provider, external)
+    if await active_restrictions(user.id).filter(action="ban").exists():
+        return finish("restricted", return_to)
     now = datetime.now(UTC)
     await AuthSession.filter(user_id=user.id, expires_at__lte=now).delete()
     previous = await current_session(request, "refresh")

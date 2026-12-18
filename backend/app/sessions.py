@@ -7,6 +7,7 @@ from fastapi import HTTPException, Request, Response
 
 from app.config import settings
 from app.models import ADMIN_LEVEL, AuthSession, User
+from app.restrictions import active_restrictions
 
 ACCESS_COOKIE = "tremolo_access"
 REFRESH_COOKIE = "tremolo_refresh"
@@ -98,6 +99,8 @@ async def current_session(request: Request, purpose: str = "access") -> AuthSess
     token = read_session_token(request, purpose)
     if token is None:
         return None
+    if await active_restrictions(token.user_id).filter(action="ban").exists():
+        return None
     query = active_sessions(token)
     if purpose == "refresh":
         query = query.filter(refresh_id=token.refresh_id)
@@ -123,7 +126,7 @@ def require_level(minimum: int):
 
 async def rotate_session(request: Request, response: Response) -> None:
     token = read_session_token(request, "refresh")
-    if token is not None:
+    if token is not None and not await active_restrictions(token.user_id).filter(action="ban").exists():
         query = active_sessions(token)
         replacement = uuid4()
         if await query.filter(refresh_id=token.refresh_id).update(refresh_id=replacement):
