@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPluckedWave, schedulePluck } from './pluckedTone';
 
 export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) {
   const [playingFrequency, setPlayingFrequency] = useState<number | null>(null);
@@ -37,19 +38,8 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
       onPlaybackChange?.(true);
       await context.resume();
       if (active.current !== context) return;
-      const start = context.currentTime;
-      const end = start + 1.1;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = 'triangle';
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, end);
-      oscillator.connect(gain).connect(context.destination);
+      const oscillator = schedulePluck(context, createPluckedWave(context), frequency, context.currentTime, 1.1);
       oscillator.onended = finish;
-      oscillator.start(start);
-      oscillator.stop(end);
     } catch {
       if (context && active.current !== context) return;
       setToneError('Could not play the note. Try again.');
