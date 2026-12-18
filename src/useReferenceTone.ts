@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPluckedWave, schedulePluck } from './pluckedTone';
+import { startBeatClock } from './beatClock';
 
 export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) {
   const [playing, setPlaying] = useState<number | 'sequence' | null>(null);
@@ -7,9 +8,11 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
   const [sequenceFrequency, setSequenceFrequency] = useState<number | null>(null);
   const active = useRef<AudioContext | null>(null);
   const frame = useRef(0);
+  const cancelClock = useRef<(() => void) | null>(null);
 
   useEffect(() => () => {
     cancelAnimationFrame(frame.current);
+    cancelClock.current?.();
     const context = active.current;
     active.current = null;
     if (context) void context.close().catch(() => undefined);
@@ -17,6 +20,8 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
 
   function stop() {
     cancelAnimationFrame(frame.current);
+    cancelClock.current?.();
+    cancelClock.current = null;
     setSequenceFrequency(null);
     const context = active.current;
     active.current = null;
@@ -25,7 +30,7 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
     onPlaybackChange?.(false);
   }
 
-  async function play(frequencies: readonly number[], beat?: number) {
+  async function play(frequencies: readonly number[], beat?: number, loop = false) {
     if (!frequencies.length) return;
     if (!window.AudioContext) {
       setToneError('This browser does not support note playback.');
@@ -33,6 +38,8 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
     }
     const previous = active.current;
     cancelAnimationFrame(frame.current);
+    cancelClock.current?.();
+    cancelClock.current = null;
     setSequenceFrequency(null);
     active.current = null;
     if (previous) void previous.close().catch(() => undefined);
@@ -54,16 +61,24 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
       const wave = createPluckedWave(context);
       const start = context.currentTime + 0.02;
       const duration = beat === undefined ? 1.1 : Math.min(0.8, beat * 0.9);
-      frequencies.forEach((frequency, index) => {
-        const oscillator = schedulePluck(context!, wave, frequency, start + index * (beat ?? 0), duration);
-        if (index === frequencies.length - 1) oscillator.onended = finish;
-      });
+      if (loop && beat !== undefined) {
+        const audio = context;
+        cancelClock.current = startBeatClock(audio, start, beat, (index, time) => {
+          schedulePluck(audio, wave, frequencies[index % frequencies.length], time, duration);
+        });
+      } else {
+        for (const [index, frequency] of frequencies.entries()) {
+          const oscillator = schedulePluck(context, wave, frequency, start + index * (beat ?? 0), duration);
+          if (index === frequencies.length - 1) oscillator.onended = finish;
+        }
+      }
       if (beat !== undefined) {
         const audio = context;
         let shown = -1;
         const highlight = () => {
           if (active.current !== audio) return;
-          const index = Math.floor((audio.currentTime - start) / beat);
+          const step = Math.floor((audio.currentTime - start) / beat);
+          const index = loop && step >= 0 ? step % frequencies.length : step;
           if (index >= 0 && index < frequencies.length && index !== shown) {
             shown = index;
             setSequenceFrequency(frequencies[index]);
@@ -84,7 +99,7 @@ export function useReferenceTone(onPlaybackChange?: (playing: boolean) => void) 
     playingSequence: playing === 'sequence',
     sequenceFrequency,
     playTone: (frequency: number) => play([frequency]),
-    playSequence: (frequencies: readonly number[], bpm: number) => play(frequencies, 60 / bpm),
+    playSequence: (frequencies: readonly number[], bpm: number, loop = false) => play(frequencies, 60 / bpm, loop),
     stop, toneError,
   };
 }

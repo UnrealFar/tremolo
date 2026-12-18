@@ -11,6 +11,8 @@ test('scale playback starts at the lowest root and covers the notes below it in 
   assert.deepEqual(scaleRoute(pitches, 0, false), [48, 50, 52, 50, 48]);
   assert.deepEqual(scaleRoute(pitches, 0, true, 2), [50, 52, 50, 48, 47, 48, 50]);
   assert.deepEqual(scaleRoute([47], 0, true), [47]);
+  assert.deepEqual(scaleRoute(pitches, 0, true, -1, true), [48, 50, 52, 50, 48, 47]);
+  assert.deepEqual(scaleRoute([47], 0, true, -1, true), [47]);
 });
 
 test('every chord and scale transposes to each of the 12 roots', () => {

@@ -35,6 +35,7 @@ function Fretboard() {
   const [shape, setShape] = useState<Shape | 'all'>('all');
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const [tempo, setTempo] = useState('100');
+  const [loop, setLoop] = useState(false);
   const [selected, setSelected] = useState<Position>({ string: STRING_COUNT, fret: 0 });
   const [picked, setPicked] = useState(false);
   const [focused, setFocused] = useState(selected);
@@ -99,7 +100,7 @@ function Fretboard() {
         index = notes.indexOf(midi);
       } else if (seek) return;
     }
-    if (validTempo) void playSequence(scaleRoute(notes, root, positionFilter !== 'all', index).map(noteFrequency), bpm);
+    if (validTempo) void playSequence(scaleRoute(notes, root, positionFilter !== 'all', index, loop).map(noteFrequency), bpm, loop);
   }
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, position: Position) {
@@ -192,6 +193,7 @@ function Fretboard() {
                 onClick={() => playingSequence ? stop() : startScale(picked ? selected : undefined)}>
                 {playingSequence ? 'Stop scale' : 'Play scale'}
               </button>
+              <label className="match-toggle"><input type="checkbox" checked={loop} disabled={playingSequence} onChange={(event) => setLoop(event.target.checked)} /> Loop</label>
               <p id="scale-playback-hint" className="explorer-hint">{validTempo ? 'Starts on the lowest root or the fret you select. One note per beat.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
             </div>}
           </>}
