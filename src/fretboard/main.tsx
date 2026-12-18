@@ -152,7 +152,7 @@ function Fretboard() {
             </select>
           </div>
           {view === 'Notes' && <label className="match-toggle"><input type="checkbox" checked={showMatches} onChange={(event) => setShowMatches(event.target.checked)} /> Highlight matching notes</label>}
-          {settings.tuning === 'custom' && <a className="custom-tuning-link" href="/">Edit custom tuning in the tuner</a>}
+          {settings.tuning === 'custom' && <a className="custom-tuning-link" href="/tuner">Edit custom tuning in the tuner</a>}
         </section>
 
         <section className="panel explorer" aria-label="Chord and scale explorer">

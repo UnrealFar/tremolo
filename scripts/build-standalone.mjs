@@ -6,6 +6,7 @@ const result = await build({
   base: './',
   build: {
     write: false,
+    rolldownOptions: { input: 'tuner.html' },
     modulePreload: false,
     cssCodeSplit: false,
     assetsInlineLimit: () => true,
@@ -13,7 +14,7 @@ const result = await build({
 });
 
 const files = Array.isArray(result) ? result.flatMap(({ output }) => output) : result.output;
-const page = files.find((file) => file.fileName === 'index.html');
+const page = files.find((file) => file.fileName === 'tuner.html');
 const script = files.find((file) => file.type === 'chunk');
 const styles = files.find((file) => file.fileName.endsWith('.css'));
 

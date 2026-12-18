@@ -11,6 +11,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/tuner", "destination": "/tuner.html" },
     { "source": "/fretboard", "destination": "/fretboard.html" },
     { "source": "/metronome", "destination": "/metronome.html" },
     { "source": "/backing-tracks", "destination": "/backing-tracks.html" },
