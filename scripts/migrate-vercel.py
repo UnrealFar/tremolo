@@ -20,9 +20,6 @@ def main() -> None:
         subprocess.run([python, "-m", "pip", "install", "--quiet", "-r", root / "requirements.txt"], check=True)
         subprocess.run([python, "-m", "tortoise", "-c", "app.config.TORTOISE_ORM", "migrate"],
                        cwd=root / "backend", env={**os.environ, "DATABASE_URL": database_url}, check=True)
-        if os.environ.get("BOOTSTRAP_ADMIN_GOOGLE_EMAIL"):
-            subprocess.run([python, "-m", "app.bootstrap_admin"], cwd=root / "backend",
-                           env={**os.environ, "DATABASE_URL": database_url}, check=True)
 
 
 if __name__ == "__main__":
