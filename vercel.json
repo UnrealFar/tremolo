@@ -9,8 +9,21 @@
       "excludeFiles": "backend/{.venv,tests}/**"
     }
   },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/tabs", "destination": "/tabs.html" },
+    { "source": "/settings", "destination": "/settings.html" },
+    { "source": "/admin", "destination": "/admin.html" },
     { "source": "/tuner", "destination": "/tuner.html" },
     { "source": "/fretboard", "destination": "/fretboard.html" },
     { "source": "/timing", "destination": "/timing.html" },

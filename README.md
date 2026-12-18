@@ -97,7 +97,7 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include sharing backing tracks.
+- Future practice tools include sharing backing tracks and structured JSON tablature.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.
@@ -105,3 +105,11 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 ## Timing practice
 
 Open **Timing** from the homepage and sign in with a free account. Play against the 4/4 click to see the time between each pick and the nearest beat. A pick within 25 ms counts as on beat. Audio processing stays in the browser. Use headphones to keep the click out of the microphone and adjust latency correction if readings are consistently offset.
+
+## Tabs, account settings, and moderation
+
+Guests can search `/tabs` by song and artist. Multiple submissions may share a song. Results rank by average rating and then rating count. Signed-in users can post plain text with author and source credit, rate other users’ tabs from 1 to 5, and send reports with a reason. Each account can update its rating and submit one report per tab.
+
+Use `/settings` to change your username, upload a profile picture, choose a theme, or manage the sign-in providers enabled for your account. New usernames use a provider-derived name plus a random suffix. Existing accounts can change theirs in Settings. The browser compresses pictures, and the API accepts re-encoded JPEGs up to 150 KB. One sign-in connection must remain attached.
+
+Administrators can review reports, edit or delete tabs, suspend posting, rating, or reporting until a specified time, and ban accounts temporarily or permanently. A ban revokes existing sessions. Reports stay in the moderation record when a tab is removed. The API enforces these permissions and attaches shared database-backed request limits in production. Vercel publishes browser security headers.

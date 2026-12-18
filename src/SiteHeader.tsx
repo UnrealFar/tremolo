@@ -3,7 +3,9 @@ import { AccountMenu } from './auth/AccountMenu';
 
 export const hostedOrigin = window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : '';
 
-export function SiteHeader({ tool }: { tool: 'home' | 'tuner' | 'fretboard' | 'metronome' | 'backing-tracks' | 'timing' }) {
+export function SiteHeader({ tool }: { tool: 'home' | 'tuner' | 'fretboard' | 'metronome' | 'backing-tracks' | 'timing' | 'tabs' | 'settings' | 'admin' }) {
+  const returnTo = tool === 'backing-tracks' || tool === 'timing' || tool === 'tabs' || tool === 'settings' || tool === 'admin'
+    ? `/${tool}` as const : undefined;
   return (
     <header className="site-header">
       <div className="site-width header-content">
@@ -14,9 +16,10 @@ export function SiteHeader({ tool }: { tool: 'home' | 'tuner' | 'fretboard' | 'm
           {tool !== 'metronome' && <a href={`${hostedOrigin}/metronome`}>Metronome</a>}
           {tool !== 'backing-tracks' && <a href={`${hostedOrigin}/backing-tracks`}>Backing tracks</a>}
           {tool !== 'timing' && <a href={`${hostedOrigin}/timing`}>Timing</a>}
+          {tool !== 'tabs' && <a href={`${hostedOrigin}/tabs`}>Tabs</a>}
         </nav>
         <ThemeToggle />
-        {!hostedOrigin && <AccountMenu returnTo={tool === 'backing-tracks' ? '/backing-tracks' : tool === 'timing' ? '/timing' : undefined} />}
+        {!hostedOrigin && <AccountMenu returnTo={returnTo} />}
       </div>
     </header>
   );

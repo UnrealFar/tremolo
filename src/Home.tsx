@@ -3,6 +3,7 @@ import { SiteHeader } from './SiteHeader';
 import './style.css';
 
 const tools = [
+  ['/tabs', 'Tabs library', 'Browse community tabs, compare versions, or share your own.'],
   ['/tuner', 'Tuner', 'Tune by ear or microphone with a real-time pitch and cents display.'],
   ['/fretboard', 'Fretboard', 'Explore the neck, listen to individual notes, and play chords and scales.'],
   ['/timing', 'Timing feedback', 'Play against a click and see how close each pick lands to the beat.'],

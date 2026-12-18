@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 const PROVIDERS = { google: 'Google', spotify: 'Spotify' } as const;
 type Provider = keyof typeof PROVIDERS;
 
-type SessionStatus = {
+export type SessionStatus = {
   access_level: number;
   can_refresh: boolean;
   providers: Record<Provider, boolean>;
-  user: { display_name: string; email: string | null; linked_providers: string[] } | null;
+  user: { id: string; username: string; display_name: string; email: string | null; linked_providers: string[] } | null;
 };
 
 const CALLBACK_MESSAGES: Record<string, string> = {
@@ -18,6 +18,7 @@ const CALLBACK_MESSAGES: Record<string, string> = {
   'invalid-flow': 'The sign-in request expired or changed. Try again.',
   'provider-error': 'The provider could not complete sign-in. Try again.',
   unavailable: 'This sign-in provider is unavailable.',
+  restricted: 'This account is currently banned.',
 };
 
 async function readStatus(): Promise<SessionStatus> {
@@ -60,7 +61,7 @@ function initialResult() {
 
 export const SIGNED_OUT = 'tremolo-signed-out';
 
-export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' | '/timing' }) {
+export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' | '/timing' | '/tabs' | '/settings' | '/admin' }) {
   const [result] = useState(initialResult);
   const [open, setOpen] = useState(result !== null);
   const [status, setStatus] = useState<SessionStatus | null>(null);
@@ -134,6 +135,8 @@ export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' | '/tim
       <summary>{user ? 'Profile settings' : 'Sign in'}</summary>
       <section className="account-panel" aria-label={user ? 'Profile settings' : 'Sign-in options'}>
         {user && <div className="account-profile"><strong>{user.display_name}</strong>{user.email && <span>{user.email}</span>}</div>}
+        {user && <a href="/settings">Account settings</a>}
+        {user && status?.access_level === -1 && <a href="/admin">Admin panel</a>}
         {notice && <p role="status">{notice}</p>}
         {status && !user && !Object.values(status.providers).some(Boolean) && <p>Sign-in is currently unavailable.</p>}
         {!status && !notice && <p>Checking sign-in options…</p>}
