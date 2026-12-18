@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, StringConstraints
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import Q
-from tortoise.functions import Avg, Count, Coalesce
+from tortoise.functions import Avg, Count, Coalesce, Max
 
 from app.account_settings import AVATAR_PREFIX
 from app.models import FREE_LEVEL, Tab, TabRating, TabReport, User
@@ -35,7 +35,11 @@ class ReportInput(BaseModel):
 
 
 def rated_tabs():
-    return Tab.annotate(rating=Coalesce(Avg("ratings__score"), 0), rating_count=Count("ratings__id"))
+    return Tab.annotate(
+        rating=Coalesce(Avg("ratings__score"), 0),
+        rating_count=Count("ratings__id"),
+        uploader_name=Max("uploader__username"),
+    )
 
 
 def present_tab(tab: dict) -> dict:
@@ -58,16 +62,16 @@ async def browse(q: Annotated[str, Query(max_length=120)] = "", page: Annotated[
     for word in q.split():
         query = query.filter(Q(title__icontains=word) | Q(artist__icontains=word))
     rows = await query.order_by("-rating", "-rating_count", "-created_at", "id").offset((page - 1) * 24).limit(25).values(
-        "id", "title", "artist", "author_credit", "source", "rating", "rating_count", uploader="uploader__username",
+        "id", "title", "artist", "author_credit", "source", "rating", "rating_count", uploader="uploader_name",
     )
     return {"items": [present_tab(row) for row in rows[:24]], "has_more": len(rows) > 24}
 
 
 @router.get("/{tab_id}")
 async def detail(tab_id: UUID):
-    rows = await rated_tabs().filter(id=tab_id).values(
+    rows = await rated_tabs().filter(id=tab_id).annotate(avatar=Max("uploader__avatar")).values(
         "id", "title", "artist", "author_credit", "source", "body", "rating", "rating_count",
-        uploader="uploader__username", uploader_id="uploader_id", uploader_avatar="uploader__avatar",
+        uploader="uploader_name", uploader_id="uploader_id", uploader_avatar="avatar",
     )
     if not rows:
         raise HTTPException(404, "Tab not found")
