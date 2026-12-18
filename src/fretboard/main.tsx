@@ -36,6 +36,7 @@ function Fretboard() {
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const [tempo, setTempo] = useState('100');
   const [selected, setSelected] = useState<Position>({ string: STRING_COUNT, fret: 0 });
+  const [picked, setPicked] = useState(false);
   const [focused, setFocused] = useState(selected);
   const { playingFrequency, playingSequence, sequenceFrequency, playTone, playSequence, stop, toneError } = useReferenceTone();
   const openNotes = settings.tuning === 'custom' ? settings.custom : TUNINGS[settings.tuning].notes;
@@ -65,7 +66,9 @@ function Fretboard() {
     const fret = playingMidi - open;
     return fret >= (activeRange?.start ?? 0) && fret <= (activeRange?.end ?? lastFret);
   });
-  const highlighted = playingMidi === null || playingString < 0 ? selected : {
+  const selectedIsPlaying = picked && playingMidi === selectedNote && (!activeRange ||
+    (selected.fret >= activeRange.start && selected.fret <= activeRange.end));
+  const highlighted = playingMidi === null || playingString < 0 || selectedIsPlaying ? selected : {
     string: STRING_COUNT - playingString, fret: playingMidi - openNotes[playingString],
   };
 
@@ -76,9 +79,27 @@ function Fretboard() {
 
   function changeRange(value: number) {
     resetScalePosition();
+    if (selected.fret > value) setPicked(false);
     setLastFret(value);
     setSelected((current) => ({ ...current, fret: Math.min(current.fret, value) }));
     setFocused((current) => ({ ...current, fret: Math.min(current.fret, value) }));
+  }
+
+  function startScale(position?: Position, seek = false) {
+    let notes = pitches;
+    let index = 0;
+    if (position) {
+      const midi = openNotes[STRING_COUNT - position.string] + position.fret;
+      const span = ranges.find(({ start, end }) => position.fret >= start && position.fret <= end);
+      if (tonesByPitch.has(pitchClass(midi)) && (positionFilter === 'all' || span)) {
+        if (span) {
+          setRangeStart(span.start);
+          notes = scalePitches(openNotes, tones.map(({ pitch }) => pitch), [span]);
+        }
+        index = notes.indexOf(midi);
+      } else if (seek) return;
+    }
+    if (validTempo) void playSequence(notes.slice(Math.max(0, index)).map(noteFrequency), bpm);
   }
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, position: Position) {
@@ -168,7 +189,7 @@ function Fretboard() {
                   aria-invalid={!validTempo} aria-describedby="scale-playback-hint" onChange={(event) => setTempo(event.target.value)} />
               </div>
               <button type="button" className="scale-play-button" disabled={!playingSequence && (!validTempo || !pitches.length)}
-                onClick={() => playingSequence ? stop() : void playSequence(pitches.map(noteFrequency), bpm)}>
+                onClick={() => playingSequence ? stop() : startScale(picked ? selected : undefined)}>
                 {playingSequence ? 'Stop scale' : 'Play scale'}
               </button>
               <p id="scale-playback-hint" className="explorer-hint">{validTempo ? 'Lowest to highest, one note per beat.' : 'Enter a tempo from 30 to 300 BPM.'}</p>
@@ -224,7 +245,12 @@ function Fretboard() {
                           aria-label={`String ${string}, ${fret === 0 ? 'open' : `fret ${fret}`}, ${tone ? spelledNote(midi, tone) : noteLabel(midi)}${match && tone ? `, ${isRoot ? 'root' : `degree ${tone.degree}`}` : ''}`}
                           aria-pressed={active} tabIndex={string === focused.string && fret === focused.fret ? 0 : -1}
                           onFocus={() => setFocused(position)} onKeyDown={(event) => moveFocus(event, position)}
-                          onClick={() => { setFocused(position); setSelected(position); }}>
+                          onClick={() => {
+                            setFocused(position);
+                            setSelected(position);
+                            setPicked(true);
+                            if (playingSequence) startScale(position, true);
+                          }}>
                           <span>{name}</span>
                         </button>
                       </td>;
