@@ -152,3 +152,4 @@ footer a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .needle { transition: none; }
 }
+.brand { color: inherit; text-decoration: none; }

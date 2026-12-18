@@ -6,7 +6,7 @@ export function SiteHeader({ tool }: { tool: 'tuner' | 'fretboard' | 'metronome'
   return (
     <header className="site-header">
       <div className="site-width header-content">
-        <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/><i/></span>Tremolo</div>
+        <a className="brand" href={`${hostedOrigin}/`}><span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/><i/></span>Tremolo</a>
         <nav className="tool-nav" aria-label="Guitar tools">
           {tool !== 'tuner' && <a href="/">Tuner</a>}
           {tool !== 'fretboard' && <a href={`${hostedOrigin}/fretboard`}>Fretboard</a>}
