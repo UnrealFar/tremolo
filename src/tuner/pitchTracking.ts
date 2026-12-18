@@ -15,17 +15,26 @@ function agrees(first: number, second: number) {
 export function createPitchTracker() {
   let reading = EMPTY_PITCH;
   let confirmedAt = -Infinity;
+  let confirmedLevel = 0;
+  let previousLevel = 0;
+  let attackAt = -Infinity;
   let candidate: { frequency: number; frames: number; lastFrameAt: number } | undefined;
 
-  function update(pitch: number | null, now: number): TrackedPitch {
+  function update(pitch: number | null, now: number, level = 0): TrackedPitch {
+    if (level > Math.max(0.0008, previousLevel * 1.55)) attackAt = now;
+    previousLevel = level;
     if (pitch !== null && reading.frequency !== null && agrees(pitch, reading.frequency)) {
       reading = { frequency: reading.held ? pitch : reading.frequency * 0.6 + pitch * 0.4, held: false };
       confirmedAt = now;
+      confirmedLevel = Math.max(level, confirmedLevel * 0.96);
       candidate = undefined;
       return reading;
     }
 
-    if (pitch === null) {
+    // A fading pluck can leave a louder overtone or expose a steady room tone.
+    // Keep the previous note unless the new pitch has a fresh onset or comparable energy.
+    const fading = reading.frequency !== null && level > 0 && level < confirmedLevel * 0.7 && attackAt <= confirmedAt;
+    if (pitch === null || fading) {
       candidate = undefined;
     } else {
       if (!candidate || now - candidate.lastFrameAt > MAX_FRAME_GAP || !agrees(pitch, candidate.frequency)) {
@@ -36,6 +45,7 @@ export function createPitchTracker() {
       if (candidate.frames >= REQUIRED_FRAMES) {
         reading = { frequency: pitch, held: false };
         confirmedAt = now;
+        confirmedLevel = level;
         candidate = undefined;
         return reading;
       }
@@ -50,6 +60,8 @@ export function createPitchTracker() {
   function reset() {
     reading = EMPTY_PITCH;
     confirmedAt = -Infinity;
+    confirmedLevel = previousLevel = 0;
+    attackAt = -Infinity;
     candidate = undefined;
   }
 

@@ -6,6 +6,16 @@ import { createPitchTracker, EMPTY_PITCH } from '../src/tuner/pitchTracking.ts';
 
 const FRAME_SIZE = 8192;
 
+test('keeps a pluck through its fading overtone and accepts a quiet new attack', () => {
+  const tracker = createPitchTracker();
+  for (const now of [0, 50, 100]) tracker.update(82.4, now, 0.12);
+  for (let now = 150; now <= 3000; now += 50) {
+    assert.equal(tracker.update(164.8, now, 0.008).frequency, 82.4);
+  }
+  for (const now of [3050, 3100, 3150]) tracker.update(164.8, now, 0.025);
+  assert.equal(tracker.update(164.8, 3200, 0.025).frequency, 164.8);
+});
+
 for (const rate of [44100, 48000, 96000, 192000]) {
   test(`finds guitar fundamentals and alternate string targets at ${rate} Hz`, () => {
     const frameSize = pitchFrameSize(rate);

@@ -121,6 +121,7 @@ export function useTunerAudio() {
       const splitter = count > 1 ? context.createChannelSplitter(count) : null;
       if (splitter) source.connect(splitter);
       let lastAnalysis = -Infinity;
+      let lastAudioTime = -1;
       active.setChannel = (next) => {
         source.disconnect();
         splitter?.disconnect();
@@ -142,11 +143,21 @@ export function useTunerAudio() {
         if (now - lastAnalysis >= 50) {
           lastAnalysis = now;
           let detected = null;
-          if (now >= ignoreUntil.current) {
+          let level = 0;
+          if (now >= ignoreUntil.current && context.state === 'running' && !track.muted && context.currentTime > lastAudioTime) {
+            lastAudioTime = context.currentTime;
             analyser.getFloatTimeDomainData(samples);
             detected = detect(samples);
+            const tail = Math.min(samples.length, Math.round(context.sampleRate * 0.025));
+            let sum = 0;
+            let squares = 0;
+            for (let i = samples.length - tail; i < samples.length; i++) {
+              sum += samples[i];
+              squares += samples[i] ** 2;
+            }
+            level = Math.sqrt(Math.max(0, squares / tail - (sum / tail) ** 2));
           }
-          setPitch(tracker.update(detected, now));
+          setPitch(tracker.update(detected, now, level));
         }
         active.frame = requestAnimationFrame(analyse);
       }
