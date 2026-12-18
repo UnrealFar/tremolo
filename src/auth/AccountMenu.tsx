@@ -21,11 +21,17 @@ const CALLBACK_MESSAGES: Record<string, string> = {
 };
 
 async function readStatus(): Promise<SessionStatus> {
-  const response = await fetch('/api/auth/status', { signal: AbortSignal.timeout(6000) });
-  if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('Sign-in is currently unavailable.');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch('/api/auth/status', {
+      cache: 'no-store', signal: AbortSignal.timeout(10000),
+    }).catch(() => null);
+    if (response?.ok && response.headers.get('content-type')?.includes('application/json')) {
+      return response.json();
+    }
+    if (response && response.status < 500 && response.status !== 429) break;
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350));
   }
-  return response.json();
+  throw new Error('Sign-in is currently unavailable.');
 }
 
 let pendingStatus: Promise<SessionStatus> | undefined;
@@ -71,10 +77,18 @@ export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' }) {
 
   useEffect(() => {
     let current = true;
-    void loadStatus().then((value) => { if (current) setStatus(value); }).catch(() => {
-      if (current && open) setNotice('Sign-in is currently unavailable.');
-    });
-    return () => { current = false; };
+    function check() {
+      void loadStatus().then((value) => {
+        if (!current) return;
+        setStatus(value);
+        setNotice((notice) => notice === 'Sign-in is currently unavailable.' ? '' : notice);
+      }).catch(() => {
+        if (current && open) setNotice('Sign-in is currently unavailable.');
+      });
+    }
+    check();
+    window.addEventListener('online', check);
+    return () => { current = false; window.removeEventListener('online', check); };
   }, [open]);
 
   async function start(provider: Provider) {
