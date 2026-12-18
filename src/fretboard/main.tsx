@@ -37,7 +37,7 @@ function Fretboard() {
   const [tempo, setTempo] = useState('100');
   const [selected, setSelected] = useState<Position>({ string: STRING_COUNT, fret: 0 });
   const [focused, setFocused] = useState(selected);
-  const { playingFrequency, playingSequence, playTone, playSequence, stop, toneError } = useReferenceTone();
+  const { playingFrequency, playingSequence, sequenceFrequency, playTone, playSequence, stop, toneError } = useReferenceTone();
   const openNotes = settings.tuning === 'custom' ? settings.custom : TUNINGS[settings.tuning].notes;
   const selectedNote = openNotes[STRING_COUNT - selected.string] + selected.fret;
   const selectedName = noteParts(selectedNote).name;
@@ -60,6 +60,14 @@ function Fretboard() {
   const pitches = isScale ? scalePitches(openNotes, tones.map(({ pitch }) => pitch), activeRange ? [activeRange] : [{ start: 0, end: lastFret }]) : [];
   const bpm = Number(tempo);
   const validTempo = Number.isInteger(bpm) && bpm >= 30 && bpm <= 300;
+  const playingMidi = sequenceFrequency === null ? null : Math.round(69 + 12 * Math.log2(sequenceFrequency / 440));
+  const playingString = playingMidi === null ? -1 : openNotes.findIndex((open) => {
+    const fret = playingMidi - open;
+    return fret >= (activeRange?.start ?? 0) && fret <= (activeRange?.end ?? lastFret);
+  });
+  const highlighted = playingMidi === null || playingString < 0 ? selected : {
+    string: STRING_COUNT - playingString, fret: playingMidi - openNotes[playingString],
+  };
 
   function resetScalePosition() {
     if (playingSequence) stop();
@@ -206,7 +214,7 @@ function Fretboard() {
                       const midi = openNote + fret;
                       const tone = tonesByPitch.get(pitchClass(midi));
                       const name = tone?.name ?? noteParts(midi).name;
-                      const active = string === selected.string && fret === selected.fret;
+                      const active = string === highlighted.string && fret === highlighted.fret;
                       const inPosition = positionFilter === 'all' || inCagedPosition(fret, root, positionFilter, openNotes);
                       const match = exploring ? Boolean(tone && inPosition)
                         : showMatches && name === selectedName;
