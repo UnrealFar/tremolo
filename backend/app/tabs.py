@@ -8,13 +8,15 @@ from tortoise.expressions import Q
 from tortoise.functions import Avg, Count, Coalesce, Max
 
 from app.account_settings import AVATAR_PREFIX
-from app.models import FREE_LEVEL, Tab, TabRating, TabReport, User
+from app.models import ADMIN_LEVEL, FREE_LEVEL, Tab, TabRating, TabReport, User
 from app.rate_limit import take_budget
 from app.restrictions import check_action
 from app.sessions import check_origin, require_level
+from app.tab_score import TabScore
 
 router = APIRouter(prefix="/api/tabs", tags=["tabs"])
 Member = Annotated[User, Depends(require_level(FREE_LEVEL))]
+Editor = Annotated[User, Depends(require_level(2))]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=140)]
 
 
@@ -24,6 +26,7 @@ class TabInput(BaseModel):
     author_credit: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
     source: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     body: Annotated[str, StringConstraints(min_length=1, max_length=40000)]
+    score: TabScore | None = None
 
 
 class RatingInput(BaseModel):
@@ -43,7 +46,7 @@ def rated_tabs():
 
 
 def present_tab(tab: dict) -> dict:
-    return {**tab, "rating": round(float(tab["rating"]), 2), "format": "plain-text"}
+    return {**tab, "rating": round(float(tab["rating"]), 2), "format": "structured" if tab.get("score") else "plain-text"}
 
 
 async def find_tab(tab_id: UUID) -> Tab:
@@ -70,7 +73,7 @@ async def browse(q: Annotated[str, Query(max_length=120)] = "", page: Annotated[
 @router.get("/{tab_id}")
 async def detail(tab_id: UUID):
     rows = await rated_tabs().filter(id=tab_id).annotate(avatar=Max("uploader__avatar")).values(
-        "id", "title", "artist", "author_credit", "source", "body", "rating", "rating_count",
+        "id", "title", "artist", "author_credit", "source", "body", "score", "rating", "rating_count",
         uploader="uploader_name", uploader_id="uploader_id", uploader_avatar="avatar",
     )
     if not rows:
@@ -82,13 +85,26 @@ async def detail(tab_id: UUID):
 
 
 @router.post("", status_code=201, dependencies=[Depends(check_origin)])
-async def submit(data: TabInput, user: Member):
+async def submit(data: TabInput, user: Editor):
     await check_action(user.id, "post")
     await take_budget("post-tab", str(user.id), 12, 3600)
     if not data.body.strip():
         raise HTTPException(422, "Enter the tab text")
     tab = await Tab.create(uploader=user, **data.model_dump())
     return {"id": tab.id}
+
+
+@router.put("/{tab_id}", dependencies=[Depends(check_origin)])
+async def edit(tab_id: UUID, data: TabInput, user: Editor):
+    await check_action(user.id, "post")
+    tab = await find_tab(tab_id)
+    if tab.uploader_id != user.id and user.access_level != ADMIN_LEVEL:
+        raise HTTPException(403, "Only the uploader or an admin can edit this tab")
+    if not data.body.strip():
+        raise HTTPException(422, "Enter the tab text")
+    await take_budget("post-tab", str(user.id), 12, 3600)
+    await tab.update_from_dict(data.model_dump()).save()
+    return await detail(tab.id)
 
 
 @router.put("/{tab_id}/rating", dependencies=[Depends(check_origin)])

@@ -64,14 +64,25 @@ class AuthTests(IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post('/api/tabs', json=data)).status_code, 401)
         await self.complete('google', 'tab-author')
         author_id = (await self.client.get('/api/auth/profile')).json()['id']
+        self.assertEqual((await self.client.post('/api/tabs', json=data)).status_code, 403)
+        await User.filter(id=author_id).update(access_level=2)
         first = await self.client.post('/api/tabs', json=data)
         self.assertEqual(first.status_code, 201, first.text)
         tab_id = first.json()['id']
         second = (await self.client.post('/api/tabs', json=data)).json()['id']
+        self.assertEqual((await self.client.get(f'/api/tabs/{second}')).json()['format'], 'plain-text')
+        score = dict(version=1, tuning=['E2', 'A2', 'D3', 'G3', 'B3', 'E4'], capo=2, key='E',
+                     voicings={'E*': [None, None, None, 13, 0, 0]},
+                     sections=[dict(name='Intro', bpm=95, pattern='1U', blocks=[dict(kind='lyric', text='Example', chord='E*', beats=2)])])
+        edited = await self.client.put(f'/api/tabs/{tab_id}', json={**data, 'score': score})
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()['score'], score)
+        self.assertEqual(edited.json()['format'], 'structured')
         self.assertEqual((await self.client.put(f'/api/tabs/{tab_id}/rating', json={'score': 5})).status_code, 403)
         await self.client.post('/api/auth/logout')
         await self.complete('google', 'tab-reviewer')
         self.assertEqual((await self.client.get('/api/admin/reports')).status_code, 403)
+        self.assertEqual((await self.client.put(f'/api/tabs/{tab_id}', json=data)).status_code, 403)
         self.assertEqual((await self.client.put(f'/api/tabs/{tab_id}/rating', json={'score': 5})).status_code, 200)
         self.assertEqual((await self.client.put(f'/api/tabs/{tab_id}/rating', json={'score': 4})).json()['rating_count'], 1)
         result = (await self.client.get('/api/tabs', params={'q': 'Practice band'})).json()['items']

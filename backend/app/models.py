@@ -55,6 +55,7 @@ class Tab(Model):
     author_credit = fields.CharField(max_length=160)
     source = fields.CharField(max_length=500)
     body = fields.TextField()
+    score = fields.JSONField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
