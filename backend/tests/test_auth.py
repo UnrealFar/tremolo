@@ -95,6 +95,14 @@ class AuthTests(IsolatedAsyncioTestCase):
         old_profile = await self.client.get("/api/auth/profile", headers={"Cookie": f"{ACCESS_COOKIE}={old_access}"})
         self.assertEqual(old_profile.status_code, 401)
 
+    async def test_backing_track_return_path_is_allowlisted(self):
+        unsafe = await self.client.post("/api/auth/google/start", json={"return_to": "//other.example"})
+        self.assertEqual(unsafe.status_code, 422)
+        begin = await self.client.post("/api/auth/google/start", json={"return_to": "/backing-tracks"})
+        state = parse_qs(urlsplit(begin.json()["url"]).query)["state"][0]
+        callback = await self.client.get("/api/auth/google/callback", params={"state": state, "error": "access_denied"})
+        self.assertEqual(callback.headers["location"], f"{settings.app_origin}/backing-tracks?auth=cancelled")
+
     async def test_levels_use_current_database_value(self):
         await self.complete("google", "level-user")
         access = self.client.cookies.get(ACCESS_COOKIE)

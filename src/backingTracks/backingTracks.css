@@ -1,0 +1,20 @@
+.track-player { display: grid; gap: 16px; max-width: 720px; }
+.track-file { max-width: 390px; }
+.track-file input { width: 100%; min-width: 0; }
+.track-file input::file-selector-button, .track-loop button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 5px; color: inherit; background: var(--paper); cursor: pointer; }
+.track-file p, .track-hint { color: var(--muted); font-size: 12px; }
+.track-name { overflow-wrap: anywhere; }
+.track-transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.track-seek { display: grid; gap: 3px; color: var(--muted); font: 12px var(--mono); }
+.track-seek input { width: 100%; margin: 0; accent-color: var(--accent); }
+.track-loop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin: 0; min-width: 0; }
+.track-loop legend { font-size: 13px; font-weight: 650; padding-inline: 4px; }
+.track-loop input[type='number'] { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: inherit; }
+.track-loop-toggle, .track-loop .track-hint { grid-column: 1 / -1; }
+.track-loop-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.track-loop-toggle input { accent-color: var(--accent); }
+
+@media (max-width: 550px) {
+  .track-transport { grid-template-columns: 1fr auto; }
+  .track-seek { grid-row: 1; grid-column: 1 / -1; }
+}

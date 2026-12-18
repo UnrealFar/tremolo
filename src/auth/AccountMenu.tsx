@@ -30,7 +30,7 @@ async function readStatus(): Promise<SessionStatus> {
 
 let pendingStatus: Promise<SessionStatus> | undefined;
 
-function loadStatus() {
+export function loadStatus() {
   if (pendingStatus) return pendingStatus;
   pendingStatus = (async () => {
     const status = await readStatus();
@@ -52,7 +52,9 @@ function initialResult() {
   return result && Object.hasOwn(CALLBACK_MESSAGES, result) ? result : null;
 }
 
-export function AccountMenu() {
+export const SIGNED_OUT = 'tremolo-signed-out';
+
+export function AccountMenu({ returnTo }: { returnTo?: '/backing-tracks' }) {
   const [result] = useState(initialResult);
   const [open, setOpen] = useState(result !== null);
   const [status, setStatus] = useState<SessionStatus | null>(null);
@@ -86,7 +88,7 @@ export function AccountMenu() {
       }
       const response = await fetch(`/api/auth/${provider}/start`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ intent: latest.user ? 'link' : 'sign-in' }),
+        body: JSON.stringify({ intent: latest.user ? 'link' : 'sign-in', return_to: returnTo }),
         signal: AbortSignal.timeout(6000),
       });
       if (!response.ok) throw new Error(response.status === 409 ? 'This provider is already linked.' : 'Could not start sign-in.');
@@ -103,6 +105,7 @@ export function AccountMenu() {
       const response = await fetch('/api/auth/logout', { method: 'POST', signal: AbortSignal.timeout(6000) });
       if (!response.ok) throw new Error('Could not sign out.');
       setStatus((previous) => previous && { ...previous, user: null, access_level: 0, can_refresh: false });
+      window.dispatchEvent(new Event(SIGNED_OUT));
       setNotice('Signed out.');
     } catch {
       setNotice('Could not sign out. Try again.');

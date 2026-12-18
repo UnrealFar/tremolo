@@ -50,6 +50,10 @@ In **Scales**, choose a tempo from 30 to 300 BPM and select **Play scale**. Play
 
 Open **Metronome** or visit `/metronome`. Set a quarter-note tempo of 30–300 BPM and choose a time signature. The denominator sets the click spacing, and eighth- and sixteenth-note subdivisions between quarter pulses are lighter. The first click of every bar is accented. Stop playback before changing tempo or meter.
 
+## Using backing tracks
+
+Open **Backing tracks** at `/backing-tracks` and sign in with a free account. Load an MP3 or WAV from your device. Use **Speed** for 0.5×–2× playback while preserving pitch. Enter the start and end in seconds, or use **Set start here** and **Set end here** at the current playhead. Turn on **Loop this section** to repeat that range. Audio files stay in the browser and are cleared from the player when you leave it or sign out.
+
 ## Run the backend locally
 
 Use Python 3.12 or later and [uv](https://docs.astral.sh/uv/). From the repository root:
@@ -93,7 +97,7 @@ Run `uv run python -m unittest discover -s tests -v` from `backend/` to verify t
 
 ## Project direction
 
-- Future practice tools include timing feedback and user-uploaded backing tracks.
+- Future practice tools include timing feedback and sharing backing tracks.
 - Public tabs will be readable as a guest. Multiple arrangements can share a song, with rankings based on community ratings. Posting and rating require an account, and users cannot rate their own submissions. Tab content will have a common storage and display format.
 - Async Redis can be added when a feature needs caching. Server secrets belong in a gitignored `.env` file.
 - Paid tiers and token-consuming features will be enforced by the backend. Future work may include tab import normalization and guitar transcription from live or recorded audio, including preprocessing and guitar isolation where needed.

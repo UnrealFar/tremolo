@@ -139,7 +139,7 @@ footer a { color: inherit; }
   .string-cell select { padding-inline: 1px; font-size: 11px; }
 }
 
-@media (max-width: 355px) {
+@media (max-width: 460px) {
   .header-content { flex-wrap: wrap; gap: 0 8px; padding-top: 5px; }
   .header-content .account-menu { margin-inline-start: auto; }
   .tool-nav { order: 1; flex-basis: 100%; margin-inline-start: 0; }

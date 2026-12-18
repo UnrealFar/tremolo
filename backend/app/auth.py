@@ -28,6 +28,7 @@ CALLBACK_PATH = "/api/auth"
 
 class OAuthStart(BaseModel):
     intent: Literal["sign-in", "link"] = "sign-in"
+    return_to: Literal["/", "/backing-tracks"] = "/"
 
 
 async def profile_response(user: User) -> dict:
@@ -67,13 +68,15 @@ async def oauth_start(provider: Provider, body: OAuthStart, request: Request, re
     state, verifier, nonce = token_urlsafe(32), token_urlsafe(48), token_urlsafe(32)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     flow = encode("oauth-flow", datetime.now(UTC) + FLOW_TTL, provider=provider, state=state,
-                  verifier=verifier, nonce=nonce, link_sid=str(session.id) if session else None)
+                  verifier=verifier, nonce=nonce, link_sid=str(session.id) if session else None,
+                  return_to=body.return_to)
     set_cookie(response, FLOW_COOKIE, flow, path=CALLBACK_PATH, ttl=FLOW_TTL)
     return {"url": authorization_url(provider, state, challenge, nonce)}
 
 
-def finish(result: str) -> RedirectResponse:
-    response = RedirectResponse(f"{settings.app_origin}/?auth={result}", status_code=303)
+def finish(result: str, return_to: str = "/") -> RedirectResponse:
+    path = "/backing-tracks" if return_to == "/backing-tracks" else "/"
+    response = RedirectResponse(f"{settings.app_origin}{path}?auth={result}", status_code=303)
     response.delete_cookie(FLOW_COOKIE, path=CALLBACK_PATH)
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
@@ -107,8 +110,9 @@ async def oauth_callback(provider: Provider, request: Request, state: str = "", 
         flow = decode(request.cookies.get(FLOW_COOKIE, ""), "oauth-flow")
         if flow["provider"] != provider or not compare_digest(flow["state"].encode(), state.encode()):
             return finish("invalid-flow")
+        return_to = flow.get("return_to", "/")
         if error or not code:
-            return finish("cancelled")
+            return finish("cancelled", return_to)
     except (jwt.InvalidTokenError, KeyError, TypeError, ValueError, AttributeError):
         return finish("invalid-flow")
 
@@ -116,22 +120,22 @@ async def oauth_callback(provider: Provider, request: Request, state: str = "", 
     if flow.get("link_sid") is not None:
         link_session = await current_session(request, "refresh")
         if link_session is None or str(link_session.id) != flow["link_sid"]:
-            return finish("invalid-flow")
+            return finish("invalid-flow", return_to)
     try:
         external = await fetch_profile(provider, code, flow["verifier"], flow["nonce"])
     except (httpx.HTTPError, jwt.PyJWTError, KeyError, TypeError, ValueError, AttributeError):
-        return finish("provider-error")
+        return finish("provider-error", return_to)
 
     if link_session is not None:
         # Recheck after the network exchange. A sign-out deletes the session.
         if not await AuthSession.exists(id=link_session.id, expires_at__gt=datetime.now(UTC)):
-            return finish("invalid-flow")
+            return finish("invalid-flow", return_to)
         try:
             await OAuthIdentity.create(user_id=link_session.user_id, provider=provider,
                                        provider_user_id=external.subject, provider_email=external.email)
         except IntegrityError:
-            return finish("already-linked")
-        return finish("linked")
+            return finish("already-linked", return_to)
+        return finish("linked", return_to)
 
     user = await account_for(provider, external)
     now = datetime.now(UTC)
@@ -140,7 +144,7 @@ async def oauth_callback(provider: Provider, request: Request, state: str = "", 
     session = await AuthSession.create(user=user, refresh_id=uuid4(), expires_at=now + REFRESH_TTL)
     if previous is not None:
         await previous.delete()
-    response = finish("signed-in")
+    response = finish("signed-in", return_to)
     issue_session(response, session)
     return response
 
