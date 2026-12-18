@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import { AccountMenu } from './auth/AccountMenu';
 
 export const hostedOrigin = window.location.protocol === 'file:' ? 'https://ttremolo.vercel.app' : '';
@@ -13,6 +14,7 @@ export function SiteHeader({ tool }: { tool: 'home' | 'tuner' | 'fretboard' | 'm
           {tool !== 'metronome' && <a href={`${hostedOrigin}/metronome`}>Metronome</a>}
           {tool !== 'backing-tracks' && <a href={`${hostedOrigin}/backing-tracks`}>Backing tracks</a>}
         </nav>
+        <ThemeToggle />
         {!hostedOrigin && <AccountMenu returnTo={tool === 'backing-tracks' ? '/backing-tracks' : undefined} />}
       </div>
     </header>

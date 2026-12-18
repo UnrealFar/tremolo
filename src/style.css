@@ -162,3 +162,16 @@ footer a { color: inherit; }
 .home-tool:hover, .home-tool:focus-visible { border-color: var(--accent); }
 .home-tool p { font-size: 14px; color: var(--muted); margin-top: 7px; }
 .home-tool span { position: absolute; top: 16px; right: 17px; color: var(--accent); }
+.theme-toggle { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; color: inherit; background: var(--paper); font-size: 13px; }
+:root[data-theme="dark"] { color-scheme: dark; color: #D4D4D3; background: #1E1E1E; --paper: #272727; --line: #4c4c4c; --muted: #b7b3ae; --accent: #ec927e; }
+[data-theme="dark"] .string-button, [data-theme="dark"] .segments, [data-theme="dark"] .tone-list li { background: #333; }
+[data-theme="dark"] .string-button[aria-pressed="true"], [data-theme="dark"] .tone-list li[data-root="true"] { background: #49352f; }
+[data-theme="dark"] .listen-button, [data-theme="dark"] .scale-play-button { color: #1E1E1E; }
+[data-theme="dark"] .listen-button:hover { background: #ffad99; }
+[data-theme="dark"] .input-error { color: #ffab99; }
+@media (max-width: 680px) {
+  .header-content { flex-wrap: wrap; gap: 4px 8px; padding-top: 5px; }
+  .header-content .theme-toggle { margin-inline-start: auto; }
+  .header-content .account-menu { margin-inline-start: 0; }
+  .tool-nav { order: 1; flex-basis: 100%; margin-inline-start: 0; flex-wrap: wrap; }
+}
