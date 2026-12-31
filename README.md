@@ -1,5 +1,7 @@
 # Tremolo
 
+Tremolo is a browser-based toolkit for guitarists. It gives you one place to tune up, explore the fretboard, and work through the songs you want to play. It's built for everyday practice, from a quick tuning check to slowing down a tricky passage and playing it until it feels right.
+
 Tremolo has a free browser-based guitar tuner and interactive fretboard. The tuner accepts input from a microphone or a compatible USB audio interface and measures pitch in real time. Both tools work without an account. Audio capture, pitch detection, and reference tones run entirely in the browser.
 
 ## Run locally
